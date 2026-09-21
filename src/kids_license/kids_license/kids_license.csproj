@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="XamlAnimatedGif" Version="2.3.2" />
+  </ItemGroup>
+
+  <!-- 임시 검증용: XamlAnimatedGif 실제 재생 테스트. 결과 확인 후 제거하거나 정식 Assets로 교체. -->
+  <ItemGroup>
+    <Content Include="..\..\..\doc\origin\naver_works\디자인\gif+cta\m01_intro.gif" Link="Assets\test_m01_intro.gif" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
