@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8/21 논의 안건</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap">
+<style>
+  :root {
+    --ink: #1c2b3a;
+    --ink-soft: #3d4f61;
+    --paper: #f6f3ec;
+    --paper-raised: #fffdf8;
+    --line: #ddd6c4;
+    --line-soft: #e8e2d2;
+    --accent: #c6821f;
+    --accent-ink: #7a4f11;
+    --accent-bg: #f7e9d2;
+    --open-bg: #e2ebe0;
+    --open-ink: #4a6b45;
+    --open-border: #bcd2b6;
+    --shadow: 0 1px 2px rgba(28,43,58,0.06), 0 4px 14px rgba(28,43,58,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #eae4d6; --ink-soft: #b9b0a0; --paper: #1a1712; --paper-raised: #221e17;
+      --line: #3a3427; --line-soft: #2c2820; --accent: #e0a34a; --accent-ink: #f3cd93;
+      --accent-bg: #3a2c15; --open-bg: #202b1e; --open-ink: #a8c6a1; --open-border: #3c5238;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 18px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #eae4d6; --ink-soft: #b9b0a0; --paper: #1a1712; --paper-raised: #221e17;
+    --line: #3a3427; --line-soft: #2c2820; --accent: #e0a34a; --accent-ink: #f3cd93;
+    --accent-bg: #3a2c15; --open-bg: #202b1e; --open-ink: #a8c6a1; --open-border: #3c5238;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 18px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Noto Sans KR", "Pretendard", -apple-system, sans-serif;
+    line-height: 1.7; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 48px 24px 90px; }
+
+  .final-banner {
+    margin-bottom: 24px; padding: 12px 18px;
+    background: var(--open-bg); border: 1px solid var(--open-border);
+    border-radius: 4px; font-size: 0.86rem; color: var(--open-ink);
+  }
+  .final-banner b { font-family: "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .doc-head { margin-bottom: 36px; }
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 10px;
+  }
+  h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.01em; text-wrap: balance; margin: 0 0 14px; }
+  .lede {
+    font-size: 0.94rem; color: var(--ink-soft); background: var(--paper-raised);
+    border: 1px solid var(--line-soft); border-radius: 4px; padding: 14px 16px;
+  }
+
+  section { margin-bottom: 40px; }
+  .sec-head {
+    display: flex; align-items: baseline; gap: 10px;
+    border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 16px;
+  }
+  .sec-num { font-family: "IBM Plex Mono", monospace; font-weight: 700; color: var(--accent-ink); }
+  h2 { font-size: 1.15rem; font-weight: 800; margin: 0; text-wrap: balance; }
+
+  .table-wrap { overflow-x: auto; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; background: var(--paper-raised); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  thead th {
+    font-family: "IBM Plex Mono", monospace; font-size: 0.7rem; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--ink-soft); text-align: left;
+    padding: 10px 14px; background: var(--paper); border-bottom: 1.5px solid var(--line);
+  }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line-soft); }
+  tbody tr:last-child td { border-bottom: none; }
+  .ask {
+    margin-top: 10px; font-size: 0.9rem; background: var(--accent-bg);
+    border: 1px solid var(--accent); border-radius: 4px; padding: 10px 14px; color: var(--ink);
+  }
+  .ask b { color: var(--accent-ink); font-family: "IBM Plex Mono", monospace; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.04em; }
+
+  .decision { border: 1px solid var(--line); border-radius: 4px; background: var(--paper-raised); box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 12px; }
+  .decision h3 { font-size: 0.98rem; font-weight: 700; margin: 0 0 8px; }
+  .decision p { font-size: 0.9rem; color: var(--ink-soft); margin: 0; }
+  .decision blockquote {
+    border-left: 3px solid var(--accent); background: var(--accent-bg); margin: 8px 0;
+    padding: 10px 14px; border-radius: 0 4px 4px 0; font-size: 0.86rem; color: var(--ink); font-style: normal;
+  }
+
+  .deadline-box {
+    border: 1.5px solid var(--accent); background: var(--accent-bg); border-radius: 4px;
+    padding: 16px 18px; font-size: 0.94rem; color: var(--ink);
+  }
+  .deadline-box strong { color: var(--accent-ink); }
+
+  h3.person {
+    font-family: "IBM Plex Mono", monospace; font-size: 0.85rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft);
+    margin: 20px 0 10px;
+  }
+  h3.person:first-of-type { margin-top: 0; }
+  ul.qlist { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 6px; }
+  ul.qlist li {
+    font-size: 0.92rem; background: var(--paper-raised); border: 1px solid var(--line-soft);
+    border-radius: 4px; padding: 10px 14px;
+  }
+  .note {
+    margin-top: 14px; font-size: 0.88rem; color: var(--ink-soft);
+  }
+
+  ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  ul.checklist li {
+    display: flex; align-items: flex-start; gap: 10px; font-size: 0.92rem;
+    background: var(--paper-raised); border: 1px solid var(--line-soft); border-radius: 4px; padding: 11px 14px;
+  }
+  ul.checklist li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--open-border); margin-top: 6px; flex-shrink: 0; }
+
+  code {
+    font-family: "IBM Plex Mono", monospace; background: var(--paper); border: 1px solid var(--line-soft);
+    border-radius: 3px; padding: 1px 5px; font-size: 0.85em; color: var(--ink);
+  }
+  footer {
+    margin-top: 48px; padding-top: 18px; border-top: 1px dashed var(--line);
+    font-family: "IBM Plex Mono", monospace; font-size: 0.7rem; color: var(--ink-soft);
+    text-align: center; letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="final-banner">
+    ✅ <b>내일 논의용</b> — 2026-08-21 대표·CTO 방문 시 이 문서 순서대로 논의합니다.
+  </div>
+
+  <div class="doc-head">
+    <p class="eyebrow">내부 논의 안건 · 2026-08-21</p>
+    <h1>2026-08-21 대표·CTO 방문 — 논의 안건</h1>
+    <p class="lede">
+      내일 대표님·CTO(조규행)가 사무실에 방문합니다. 아래는 그 자리에서 논의할 내용만
+      추린 것입니다. 근거 자료는 각 항목 끝에 괄호로만 표시했습니다(상세 설명·검증
+      과정은 이 문서에 담지 않습니다).
+    </p>
+  </div>
+
+  <section id="s1">
+    <div class="sec-head"><span class="sec-num">1</span><h2>하드웨어 실사 현황</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:34%">확인 대상</th><th>상태</th></tr></thead>
+        <tbody>
+          <tr><td>카드 프린터</td><td>iDP SMART-52S 서면 확정(51S와 SDK·단가 동일). <strong>실물 테스트 검증은 아직</strong></td></tr>
+          <tr><td>리본 타입</td><td>미확인 (컬러 YMCKO vs 모노크롬 — 양식 A안 성립 여부에 영향)</td></tr>
+          <tr><td>쿠폰 인식기</td><td>미확인 (바코드/자기선/토큰, 흡입식/삽입식, 통신 프로토콜·SDK)</td></tr>
+          <tr><td>터치 모니터</td><td>미확인 (크기·인터페이스·해상도·주사율)</td></tr>
+          <tr><td>본체 PC</td><td>미확인 (OS·사양·기존 PC 재사용 여부)</td></tr>
+          <tr><td>카메라</td><td>미확인 (촬영 비율·해상도·벤더/모델) — <strong>디자인·개발 양쪽에서 이번에 새로 지적됨</strong></td></tr>
+          <tr><td>기존 발급 SW 라이선스</td><td>미확인 (아르고 소유일 가능성 — 확인 안 되면 재사용 자체가 막힘)</td></tr>
+          <tr><td>카드/시트 규격</td><td>미확인 (배출물이 CR-80 표준과 다르게 관측됨 — 최우선 실사 항목)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ask"><b>요청</b> 예비 장비 실물 조사 + 아르고 스펙시트 공식 요청, 진행 상황 확인.</div>
+  </section>
+
+  <section id="s2">
+    <div class="sec-head"><span class="sec-num">2</span><h2>결정이 필요한 사항</h2></div>
+
+    <div class="decision">
+      <h3>쿠폰 투입 절차를 유지할 것인가</h3>
+      <blockquote>
+        기존에 비용을 받으면서 적용한 것으로 보이며, 현재는 무료 운영이기 때문에
+        별도로 쿠폰을 투입하는 행위가 불필요할 것으로 예상됨<br>
+        ※ 한 관람객이 여러 번 발급하려고 하는 경우 제재 필요 시 방법 정립 필요
+        (예: 매표 시 받는 영수증에 있는 일련번호 등을 입력하여 쿠폰 대체)
+      </blockquote>
+      <p>없앤다면 중복 발급을 막을 대체 수단부터 방향을 잡아야 합니다.
+      (<code>doc/source/decisions/20260820_조규행CTO_시나리오피드백.md</code>)</p>
+    </div>
+
+    <div class="decision">
+      <h3>면허증 양식 — A안(변경 가능) / B안(고정)</h3>
+      <p>A안 성립 여부는 프린터·리본 실사 결과에 달려 있습니다. CTO 피드백: 전면 인쇄
+      시 300dpi 기준 배경 품질이 사전 인쇄 폼보다 나빠질 수 있음(리본 소모량은 방식과
+      무관하게 동일).</p>
+    </div>
+
+
+    <div class="decision">
+      <h3>사진 촬영 누적 상한 · 초상 데이터 파기 정책</h3>
+      <p>"최대 4장"은 근거 없는 임시값입니다. 몇 장까지 보관하고 언제 파기할지는
+      박물관이 아니라 <strong>우리 내부 정책 판단</strong>입니다 — 오늘 바로 결정
+      가능한 항목입니다.</p>
+    </div>
+
+    <div class="decision">
+      <h3>언어 지원 범위 · 키보드 디자인</h3>
+      <p>현재도 한국어·중국어·영어 3개 국어는 이미 구현돼 있고, 안내 패널 견본에 국기
+      10개가 인쇄돼 있습니다. 정확히 몇 개국이 필수인지만 확정하면 됩니다. 키보드
+      디자인은 박물관 제출 전 우리 쪽에서 먼저 상세화가 필요합니다.</p>
+    </div>
+  </section>
+
+  <section id="s3">
+    <div class="sec-head"><span class="sec-num">3</span><h2>마감일 확정</h2></div>
+    <div class="deadline-box">
+      지금까지 어떤 문서에도 데드라인이 없습니다. <strong>오늘 확정받아야 다른
+      우선순위를 정할 수 있습니다.</strong>
+    </div>
+  </section>
+
+  <section id="s4">
+    <div class="sec-head"><span class="sec-num">4</span><h2>이주은·최성훈 제출 질문 (8/20 접수, 미해결)</h2></div>
+
+    <h3 class="person">이주은 — 디자인</h3>
+    <ul class="qlist">
+      <li>화면 해상도(px), 면허증 사이즈가 무엇인가요?</li>
+      <li>기기에 넣는 쿠폰이 어떻게 생겼나요?</li>
+      <li>마감일이 언제인가요?</li>
+      <li>각 국 면허증 디자인은 몇 개 국가를 넣나요? 필수로 넣어야 하는 나라가 어디인지 알 수 있을까요?</li>
+      <li>영어, 일본어, 중국어 버전도 만들어야 하나요?</li>
+      <li>카메라 프레임 규격이 어떻게 되나요? 촬영 비율이 3:4인지 16:9인지, 해상도(예: 1920×1080)와 함께 알려주시면 좋겠습니다.</li>
+      <li>면허증 카드에서 사진이 들어가는 영역이 가로 몇 mm × 세로 몇 mm인가요?</li>
+    </ul>
+
+    <h3 class="person">최성훈 — 기획/개발</h3>
+    <ul class="qlist">
+      <li>운영체제 및 PC(키오스크 PC) 최저 스펙 — CPU/RAM, OS 종류·버전, 기존 PC 재사용 여부, 디스플레이 해상도·주사율</li>
+      <li>쿠폰 인식기 통신 프로토콜/SDK 문서</li>
+      <li>프린터(iDP SMART-52S) SDK 임의 래스터 인쇄 API 문서</li>
+      <li>카드프린터 51S→52S SDK 호환 여부 (실물 테스트 검증 여부)</li>
+      <li>모니터·카메라·카드리더 벤더·모델·드라이버</li>
+    </ul>
+
+    <p class="note">이 질문들은 대부분 위 1(하드웨어 실사)로 풀립니다. 실사가 끝나야
+    두 사람 모두 작업을 시작할 수 있다는 뜻입니다.</p>
+  </section>
+
+  <section id="s5">
+    <div class="sec-head"><span class="sec-num">5</span><h2>박물관에 물어야 할 것 (내부 결정 이후)</h2></div>
+    <ul class="checklist">
+      <li>쿠폰 투입 절차 유지 여부</li>
+      <li>언어 지원 개수·필수 국가</li>
+      <li>박물관 실내 컨셉(대리석·유럽풍)을 면허증에도 반영할지</li>
+      <li>설치 현장 답사 일정</li>
+    </ul>
+  </section>
+
+  <footer>doc/handover/20260821_내부논의_작업블로커정리.md · 어린이 운전면허발급기 프로젝트</footer>
+
+</div>
+</body>
+</html>

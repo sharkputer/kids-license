@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어린이 면허증발급기계 하드웨어 최소 요구치 (초안)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap">
+<style>
+  :root {
+    --ink: #1c2b3a;
+    --ink-soft: #3d4f61;
+    --paper: #f6f3ec;
+    --paper-raised: #fffdf8;
+    --line: #ddd6c4;
+    --line-soft: #e8e2d2;
+    --accent: #c6821f;
+    --accent-ink: #7a4f11;
+    --accent-bg: #f7e9d2;
+    --status-fix-bg: #f7e9d2;
+    --status-fix-ink: #8a5a15;
+    --status-fix-border: #dcb977;
+    --status-soften-bg: #e3e6f0;
+    --status-soften-ink: #3d4a7a;
+    --status-soften-border: #b7bedb;
+    --status-hold-bg: #ece8dc;
+    --status-hold-ink: #6b6250;
+    --status-hold-border: #d2c9ae;
+    --status-ok-bg: #e2ebe0;
+    --status-ok-ink: #4a6b45;
+    --status-ok-border: #bcd2b6;
+    --status-danger-bg: #f6e0dc;
+    --status-danger-ink: #8a3a24;
+    --status-danger-border: #dfa892;
+    --shadow: 0 1px 2px rgba(28,43,58,0.06), 0 4px 14px rgba(28,43,58,0.05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #eae4d6;
+      --ink-soft: #b9b0a0;
+      --paper: #1a1712;
+      --paper-raised: #221e17;
+      --line: #3a3427;
+      --line-soft: #2c2820;
+      --accent: #e0a34a;
+      --accent-ink: #f3cd93;
+      --accent-bg: #3a2c15;
+      --status-fix-bg: #3a2c15;
+      --status-fix-ink: #f0c17e;
+      --status-fix-border: #6b4f21;
+      --status-soften-bg: #232a40;
+      --status-soften-ink: #b6c0ea;
+      --status-soften-border: #3e4a70;
+      --status-hold-bg: #2a271e;
+      --status-hold-ink: #b3a98f;
+      --status-hold-border: #46402f;
+      --status-ok-bg: #202b1e;
+      --status-ok-ink: #a8c6a1;
+      --status-ok-border: #3c5238;
+      --status-danger-bg: #3a231c;
+      --status-danger-ink: #e8a68e;
+      --status-danger-border: #6b3d2c;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 18px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #eae4d6;
+    --ink-soft: #b9b0a0;
+    --paper: #1a1712;
+    --paper-raised: #221e17;
+    --line: #3a3427;
+    --line-soft: #2c2820;
+    --accent: #e0a34a;
+    --accent-ink: #f3cd93;
+    --accent-bg: #3a2c15;
+    --status-fix-bg: #3a2c15;
+    --status-fix-ink: #f0c17e;
+    --status-fix-border: #6b4f21;
+    --status-soften-bg: #232a40;
+    --status-soften-ink: #b6c0ea;
+    --status-soften-border: #3e4a70;
+    --status-hold-bg: #2a271e;
+    --status-hold-ink: #b3a98f;
+    --status-hold-border: #46402f;
+    --status-ok-bg: #202b1e;
+    --status-ok-ink: #a8c6a1;
+    --status-ok-border: #3c5238;
+    --status-danger-bg: #3a231c;
+    --status-danger-ink: #e8a68e;
+    --status-danger-border: #6b3d2c;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 18px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans KR", "Pretendard", -apple-system, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 56px 28px 100px;
+  }
+
+  .ref-banner {
+    max-width: 920px; margin: 0 auto 20px; padding: 12px 18px;
+    background: var(--status-soften-bg); border: 1px solid var(--status-soften-border);
+    border-radius: 4px; font-size: 0.88rem; color: var(--status-soften-ink);
+  }
+  .ref-banner b { font-family: "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+  .ref-banner code { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 3px; padding: 1px 5px; font-size: 0.85em; }
+
+  .doc-head {
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    box-shadow: var(--shadow);
+    padding: 28px 32px 24px;
+    margin-bottom: 36px;
+    position: relative;
+  }
+  .doc-head::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 6px;
+    background: var(--accent);
+    border-radius: 4px 0 0 4px;
+  }
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0 0 10px;
+  }
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 0 0 14px;
+    color: var(--ink);
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    border-top: 1px dashed var(--line);
+    padding-top: 14px;
+  }
+  .meta-row b { color: var(--ink); font-weight: 600; }
+
+  .qa-block {
+    margin-top: 18px;
+    font-size: 0.95rem;
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 3px;
+    padding: 16px 18px;
+  }
+  .qa-block .q { color: var(--ink-soft); margin: 0 0 10px; }
+  .qa-block .q b { color: var(--ink); }
+  .qa-block .a { margin: 0; color: var(--ink); }
+  .qa-block .a b { color: var(--accent-ink); }
+  .qa-block code { font-size: 0.85em; }
+
+  /* ---------- Priority strip ---------- */
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 44px;
+  }
+  .strip a { text-decoration: none; color: inherit; }
+  .strip-card {
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    padding: 14px 12px;
+    height: 100%;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .strip-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .strip-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .pill {
+    display: inline-block;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+    margin-bottom: 10px;
+  }
+  .pill.ok { background: var(--status-ok-bg); color: var(--status-ok-ink); border-color: var(--status-ok-border); }
+  .pill.danger { background: var(--status-danger-bg); color: var(--status-danger-ink); border-color: var(--status-danger-border); }
+  .pill.soften { background: var(--status-soften-bg); color: var(--status-soften-ink); border-color: var(--status-soften-border); }
+  .pill.hold { background: var(--status-hold-bg); color: var(--status-hold-ink); border-color: var(--status-hold-border); }
+  .strip-title { font-size: 0.86rem; font-weight: 700; margin-bottom: 4px; }
+  .strip-desc { font-size: 0.76rem; color: var(--ink-soft); }
+
+  /* ---------- Section ---------- */
+  section { margin-bottom: 52px; scroll-margin-top: 24px; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+  .sec-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--accent-ink);
+  }
+  h2 { font-size: 1.24rem; font-weight: 800; margin: 0; text-wrap: balance; }
+  .sec-note {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+    margin: 14px 0 22px;
+    max-width: 70ch;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  thead th {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--line);
+  }
+  tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.part {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .table-wrap { overflow-x: auto; margin-bottom: 14px; }
+
+  .note-box {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-bg);
+    margin: 0 0 20px;
+    padding: 14px 18px;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+  .note-box.danger { border-left-color: var(--status-danger-border); background: var(--status-danger-bg); color: var(--status-danger-ink); }
+  .note-box.tip { border-left-color: var(--status-ok-border); background: var(--status-ok-bg); color: var(--status-ok-ink); }
+  .note-box b { color: inherit; }
+
+  .req-card {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .req-card h3 {
+    font-size: 0.98rem;
+    font-weight: 700;
+    margin: 0 0 6px;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .req-card p { font-size: 0.92rem; color: var(--ink-soft); margin: 0; }
+  .req-card p b { color: var(--ink); }
+
+  .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.94rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    padding: 12px 14px;
+  }
+  .checklist li::before {
+    content: "";
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--status-danger-border);
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  .summary-box {
+    border: 1.5px solid var(--accent);
+    background: var(--accent-bg);
+    border-radius: 4px;
+    padding: 20px 24px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    line-height: 1.75;
+  }
+
+  .next-box {
+    margin-top: 14px;
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    padding: 14px 16px;
+  }
+  .next-box b { color: var(--ink); }
+
+  .ref-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.86rem; }
+  .ref-list li {
+    padding: 8px 12px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    color: var(--ink-soft);
+  }
+  .ref-list a { color: var(--accent-ink); text-decoration: none; font-weight: 600; }
+  .ref-list a:hover { text-decoration: underline; }
+
+  footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+
+  code {
+    font-family: "IBM Plex Mono", monospace;
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 0.87em;
+    color: var(--ink);
+  }
+
+  @media (max-width: 720px) {
+    .strip { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 32px 16px 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="ref-banner">
+    📌 <b>QNA · 초안</b> — 대표님이 "어린이 면허증발급기계 하드웨어 요구사항 체크"를
+    <code>조규행 CTO</code> · <code>박종범</code>께 전달한 요청에 대한 답변입니다.
+    이 문서는 실사·박물관 협의 이전 <b>잠정 최소 요구치</b>이며, §2가 채워지면
+    <code>team-deliverables/</code>급 확정 문서로 승격합니다.
+  </div>
+
+  <div class="doc-head">
+    <p class="eyebrow">QNA · 2026-09-02 13:53</p>
+    <h1>어린이 면허증발급기계 하드웨어 최소 요구치 (초안)</h1>
+    <div class="meta-row">
+      <span><b>요청</b> 대표님</span>
+      <span><b>전달 대상</b> 조규행 CTO · 박종범</span>
+      <span><b>근거</b> 8/21 하드웨어 실사 현황표 + 현장 영상 관측</span>
+    </div>
+    <div class="qa-block">
+      <p class="q"><b>질문</b> — 대표님이 "하드웨어 요구사항 체크"를 CTO·팀장에게
+        전달하셨는데, 최소 요구치 수준의 산출이 가능한가?</p>
+      <p class="a"><b>답</b> — 가능하다. 다만 이 문서는
+        <b>실사·박물관 협의 이전 "잠정 최소 요구치"</b>다.
+        <code>doc/handover/20260821_내부논의_작업블로커정리.md</code>의 하드웨어 실사
+        현황표(2026-08-21 대표·CTO 방문 논의 자료)를 기준으로, 항목별로 "이미 확정된 값" /
+        "실사해야만 나오는 값" / "우리가 잠정치를 먼저 제안할 수 있는 값"을 구분해
+        재구성했다.</p>
+    </div>
+  </div>
+
+  <nav class="strip">
+    <a href="#s0"><div class="strip-card">
+      <div class="strip-num">§0</div>
+      <span class="pill soften">전제</span>
+      <div class="strip-title">왜 "최소"인가</div>
+      <div class="strip-desc">공통 기능 C1~C7</div>
+    </div></a>
+    <a href="#s1"><div class="strip-card">
+      <div class="strip-num">§1</div>
+      <span class="pill ok">확정</span>
+      <div class="strip-title">카드 프린터 1건</div>
+      <div class="strip-desc">서면 확정, 실물 미검증</div>
+    </div></a>
+    <a href="#s2"><div class="strip-card">
+      <div class="strip-num">§2</div>
+      <span class="pill danger">실사 필요</span>
+      <div class="strip-title">핵심 7개 부품</div>
+      <div class="strip-desc">최소 요구치 체크리스트</div>
+    </div></a>
+    <a href="#s3"><div class="strip-card">
+      <div class="strip-num">§3</div>
+      <span class="pill soften">잠정 제안</span>
+      <div class="strip-title">가안 8건</div>
+      <div class="strip-desc">회사 내부 판단 가능</div>
+    </div></a>
+    <a href="#s4"><div class="strip-card">
+      <div class="strip-num">§4</div>
+      <span class="pill hold">협의 대상</span>
+      <div class="strip-title">박물관 협의</div>
+      <div class="strip-desc">하드웨어와 분리</div>
+    </div></a>
+  </nav>
+
+  <section id="s0">
+    <div class="sec-head">
+      <span class="sec-num">§0</span>
+      <h2>왜 "최소" 요구치인가</h2>
+    </div>
+    <p class="sec-note">
+      이 기계가 반드시 해내야 하는 기능은 이슈 원본(<code>260720_면허발급기_이슈사항_원본.md</code>)과
+      사용자 시나리오 공통 항목 C1~C7(<code>260812_사용자시나리오_A안B안.md</code>)에서
+      이미 A/B안과 무관하게 확정돼 있습니다.
+    </p>
+    <ol class="order-list" style="counter-reset: step; list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px;">
+      <li style="font-size:0.94rem; background:var(--paper-raised); border:1px solid var(--line); border-radius:4px; padding:12px 16px;">
+        화면 터치 또는 쿠폰 투입으로 시작 → 쿠폰 인식이 유일한 관문
+      </li>
+      <li style="font-size:0.94rem; background:var(--paper-raised); border:1px solid var(--line); border-radius:4px; padding:12px 16px;">
+        촬영(재촬영 누적 가능) → 이름 입력(대형 키보드, 다국어) → 카드 인쇄·배출
+      </li>
+      <li style="font-size:0.94rem; background:var(--paper-raised); border:1px solid var(--line); border-radius:4px; padding:12px 16px;">
+        직원 호출 없이 전 과정 셀프서비스로 완결
+      </li>
+    </ol>
+    <p class="sec-note" style="margin-bottom:0;">
+      <b style="color:var(--ink);">이 세 가지를 물리적으로 구현하는 데 필요한 부품 7종이 "최소 구성"입니다.</b>
+      양식 커스터마이징(A안)처럼 최소 구성을 넘어서는 옵션은 이 문서에서 제외했습니다 — MVP에서도
+      "Won't have(이번 범위 제외)"로 분류돼 있습니다(<code>6_개발로드맵PRD.md</code> §1-1).
+    </p>
+  </section>
+
+  <section id="s1">
+    <div class="sec-head">
+      <span class="sec-num">§1</span>
+      <h2>이미 확정된 항목</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:20%">부품</th><th>확정 내용</th><th style="width:26%">근거</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="part">카드 프린터</td>
+            <td><b>iDP SMART-52S</b> (기존 51S와 SDK·단가 동일 — 규격화 부품 재설계 방침에 부합)</td>
+            <td>카드 프린터기 기종 확정 문서, 8/21 논의 안건</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note-box">
+      ⚠️ 서면 확정이며 <b>실물 테스트 검증은 아직</b>입니다. 리본 타입(컬러 YMCKO vs
+      모노크롬)·SDK의 임의 래스터 인쇄 지원 여부는 §2로 넘어갑니다.
+    </div>
+
+    <div class="req-card" style="border-color: var(--status-danger-border);">
+      <h3 style="color: var(--status-danger-ink);">🔴 카드 규격 전제 자체가 흔들리는 중</h3>
+      <p>
+        구축작업계획 원문은 "다이렉트투카드 열전사 프린터 + CR-80 규격(85.6×54mm)"을
+        <b>업계 통상값으로만 가정</b>했는데, 정작 2026-07-20 현장 영상을 프레임 단위로 분석한
+        결과 <b>배출되는 카드가 "크고 얇으며 휜다" — CR-80 플라스틱 카드로 보이지 않는다</b>는
+        관측이 나왔습니다(<code>260812_현행화면분석_프레임단위.md</code> §3).
+        <b>이 값이 틀리면 BOM·단가·SDK가 전부 다시 갈립니다</b> — §2 실사 체크리스트에서
+        최우선 항목으로 둔 이유입니다.
+      </p>
+    </div>
+  </section>
+
+  <section id="s2">
+    <div class="sec-head">
+      <span class="sec-num">§2</span>
+      <h2>실사로만 확정 가능한 항목 — "최소 요구치 = 실사 체크리스트"</h2>
+    </div>
+    <p class="sec-note">
+      아래는 미확인 상태이며, <b>박물관 현장의 기존 장비를 실측/시험</b>해야만 값이 나옵니다.
+      "최소 요구치"란 실질적으로 이 표를 다 채우는 것과 같습니다.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:18%">부품</th><th style="width:38%">확인해야 할 최소 스펙</th><th>왜 필요한가</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="part">카드/시트 규격</td>
+            <td>배출 카드 실측 치수 (CR-80 표준 여부)</td>
+            <td>배출물이 CR-80과 다르게 관측됨 — 최우선 실사 항목. 이 값이 없으면 카드 디자인 자체가 불가</td>
+          </tr>
+          <tr>
+            <td class="part">리본 타입</td>
+            <td>컬러(YMCKO) vs 모노크롬</td>
+            <td>면허증 양식 A안(변경 가능) 성립 여부를 가른다</td>
+          </tr>
+          <tr>
+            <td class="part">쿠폰 인식기</td>
+            <td>인식 방식(바코드/자기선/토큰), 투입 방식(흡입식/삽입식), 통신 프로토콜·SDK</td>
+            <td>방향 무관 인식·재시도 정책(현재 3회는 제안값)의 구현 가능 여부가 여기 달림</td>
+          </tr>
+          <tr>
+            <td class="part">터치 모니터</td>
+            <td>크기·인터페이스(HDMI/VGA 등)·해상도·주사율</td>
+            <td>디자인 시안 해상도(px) 확정의 전제조건</td>
+          </tr>
+          <tr>
+            <td class="part">본체 PC</td>
+            <td>OS 종류·버전, CPU/RAM 최저 사양, 기존 PC 재사용 여부</td>
+            <td>개발 착수 전제조건(최성훈 연구원 8/20 질문)</td>
+          </tr>
+          <tr>
+            <td class="part">카메라</td>
+            <td>촬영 비율(3:4 vs 16:9), 해상도, 벤더/모델</td>
+            <td>디자인·개발 양쪽에서 새로 지적된 항목. 면허증 사진 영역 mm 규격과 직결</td>
+          </tr>
+          <tr>
+            <td class="part">기존 발급 SW 라이선스</td>
+            <td>아르고(기존 벤더) 소유 여부 확인</td>
+            <td>소유라면 재사용 자체가 막혀 최소 구성 전체가 재검토 대상이 됨</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="sec-note">
+      <b style="color:var(--ink);">공통 요청 사항</b>(8/21 논의 안건에 이미 기록): 예비 장비
+      실물 조사 + 아르고 스펙시트 공식 요청.
+    </p>
+
+    <div class="note-box">
+      📌 이 7개 항목이 최성훈(개발)·이주은(디자인) 두 연구원이 8/20 제출한 질문 대부분의
+      원인입니다(<code>20260821_내부논의_작업블로커정리.md</code> §4). 실사가 끝나야 두
+      사람 모두 작업을 시작할 수 있습니다.
+    </div>
+
+    <div class="req-card">
+      <h3>실사자를 위한 참고 — 2026-07-20 현장 영상에서 미리 확인된 관측치</h3>
+      <p style="margin-bottom:12px;">
+        실물 실사 전이라도 현장 동작 영상(<code>어린이운전면허발급기기_동작.mp4</code>)을
+        프레임 단위로 분석해 아래는 미리 확인돼 있습니다(<code>260812_현행화면분석_프레임단위.md</code> §3).
+        실사 시 이 관측을 출발점으로 정확한 수치만 확정하면 됩니다.
+      </p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:18%">항목</th><th style="width:42%">영상에서 이미 관측된 것</th><th>실사에서 마저 확인할 것</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="part">카메라</td>
+            <td>본체 상단에 "CAMERA" 표기 + 렌즈, 좌우 스피커 2개</td>
+            <td>모델명·해상도·촬영비율</td>
+          </tr>
+          <tr>
+            <td class="part">카드 배출구</td>
+            <td><b>본체 최하단</b> — 어린이 기준으로도 낮아 재검토 대상</td>
+            <td>정확한 높이 실측</td>
+          </tr>
+          <tr>
+            <td class="part">쿠폰 투입구</td>
+            <td>화면 우측 하단, 방향 고정형(임시 안내문 부착 상태)</td>
+            <td>방향 무관 인식 가능 여부, 흡입식/삽입식</td>
+          </tr>
+          <tr>
+            <td class="part">터치 방식</td>
+            <td>"손가락으로 화면을 가볍게 터치" 상시 안내문</td>
+            <td>저항식/정전식 판별</td>
+          </tr>
+          <tr>
+            <td class="part">재촬영·선택 기능</td>
+            <td><b>이미 구현돼 있다</b> — 재촬영(Retake)·촬영시작·선택 버튼 + 우측 실시간 면허증 미리보기</td>
+            <td>버튼이 눈에 안 띄는 이유(배치·대비·자동 진행 타이머 여부) — 신규 하드웨어가 아니라 UI 재설계로 풀리는 항목</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note-box tip">
+      💡 재촬영·선택은 <b>하드웨어가 아니라 소프트웨어 발견성 문제</b>로 이미 판명됐습니다 —
+      최소 요구치 산출에서 별도 부품으로 잡을 필요가 없습니다.
+    </div>
+  </section>
+
+  <section id="s3">
+    <div class="sec-head">
+      <span class="sec-num">§3</span>
+      <h2>우리가 잠정 최소치를 먼저 제안할 수 있는 항목</h2>
+    </div>
+    <p class="sec-note">
+      실사 없이도 <b>업계 표준값 또는 시나리오 요구사항에서 역산 가능한</b> 항목입니다.
+      대표님·CTO 검토용으로 아래를 "잠정 최소 요구치"로 제시할 수 있습니다 — 단, 실사 결과가
+      나오면 §2로 흡수·정정합니다.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:22%">항목</th><th style="width:32%">잠정 최소치(제안)</th><th>근거</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="part">카드 규격(가안)</td>
+            <td>CR-80(85.6×54mm) 표준 전제</td>
+            <td>업계 표준. 단, 실측과 다르게 관측된 바 있어 §2 확인 전까지 가안</td>
+          </tr>
+          <tr>
+            <td class="part">화면 해상도(가안)</td>
+            <td>1920×1080(풀HD), 정전식 터치</td>
+            <td>카메라 프레임 제안치(아래)와 정합</td>
+          </tr>
+          <tr>
+            <td class="part">카메라 해상도(가안)</td>
+            <td>1920×1080, 촬영비율 3:4</td>
+            <td>디자인팀 제안 예시값(이주은 8/20 질문 원문 인용) — 확정 아님</td>
+          </tr>
+          <tr>
+            <td class="part">다국어 지원</td>
+            <td>최소 한국어·영어·중국어 3개국(현재 이미 구현됨)</td>
+            <td>안내 패널 견본에 국기 10개 인쇄돼 있어 확장 여지 있음. 정확한 필수 국가 수는 §4 박물관 협의 대상</td>
+          </tr>
+          <tr>
+            <td class="part">사진 촬영 누적 상한</td>
+            <td>4장(임시값, 내부 정책으로 오늘 확정 가능)</td>
+            <td><code>260812_사용자시나리오_A안B안.md</code> C4-2 — 박물관 협의 불필요, 회사 내부 판단</td>
+          </tr>
+          <tr>
+            <td class="part">초상 데이터 보관</td>
+            <td>세션 종료 시 즉시 전량 파기, 로컬 메모리 보관(디스크 미기록 권장)</td>
+            <td>동일 문서 C4-2</td>
+          </tr>
+          <tr>
+            <td class="part">부품 조달 방침</td>
+            <td>규격화(범용) 부품 우선 — 완제품 세트 벤더 종속 지양</td>
+            <td><code>6_개발로드맵PRD.md</code> MVP Must-have 1순위("자체 AS 가능한 구조")</td>
+          </tr>
+          <tr>
+            <td class="part">예비 장비</td>
+            <td>2대 상시 운용(주+예비)</td>
+            <td>동일 문서 Should-have, 무중단 운영 목표</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="s4">
+    <div class="sec-head">
+      <span class="sec-num">§4</span>
+      <h2>최소 요구치에서 제외한 것 — 박물관 협의 대상, 하드웨어와 무관</h2>
+    </div>
+    <p class="sec-note">
+      이 항목들은 하드웨어 스펙이 아니라 <b>운영 정책</b>이라 최소 요구치 산출과 분리해야
+      합니다. 섞으면 대표님·CTO 논의가 흐려집니다.
+    </p>
+    <ul class="checklist">
+      <li>쿠폰 투입 절차 유지 여부 (무료 운영 전환에 따른 재검토 — CTO 8/20 피드백)</li>
+      <li>언어 지원 정확한 국가 수</li>
+      <li>박물관 실내 컨셉(대리석·유럽풍)을 면허증에 반영할지</li>
+      <li>퀴즈 화면 제거 — 이미 박물관 요청사항으로 <b style="color:var(--status-ok-ink);">확정 완료</b>
+        (<code>20260826_퀴즈제거_박물관요청_확정.md</code>)</li>
+    </ul>
+  </section>
+
+  <section id="s5">
+    <div class="sec-head">
+      <span class="sec-num">§5</span>
+      <h2>요약 — 대표님께 바로 전달 가능한 한 줄</h2>
+    </div>
+    <div class="summary-box">
+      "카드 프린터(iDP SMART-52S)만 서면 확정 상태고, 나머지 6개 핵심 부품(카드 규격·리본·
+      쿠폰 인식기·모니터·PC·카메라)은 실물 실사 전까지는 '최소 요구치'가 아니라 '잠정
+      제안치'로만 제시 가능합니다. 최소 요구치를 확정하려면 예비 장비 실물 조사와 아르고
+      스펙시트 확보가 선행되어야 하며, 이는 9/8~9/18 박물관 방문 일정과 함께 진행할 수
+      있습니다."
+    </div>
+    <div class="next-box">
+      <b>다음 행동</b> — §2 실사 체크리스트를 그대로 예비 장비 현장 조사 항목으로 사용 →
+      9/8~9/18 박물관 방문 시 §2가 채워지면 이 문서를 <code>team-deliverables/</code>급
+      확정 문서로 승격.
+    </div>
+  </section>
+
+  <section id="refs">
+    <div class="sec-head">
+      <span class="sec-num">▸</span>
+      <h2>참고 자료</h2>
+    </div>
+    <ul class="ref-list">
+      <li><a href="../handover/20260821_내부논의_작업블로커정리.html">doc/handover/20260821_내부논의_작업블로커정리.md</a> — 하드웨어 실사 현황표 원본</li>
+      <li>doc/meeting/260820/8_21 논의 안건.pdf — 동일 내용의 배포용 PDF</li>
+      <li>doc/source/design/screen-mockup-log/260812_사용자시나리오_A안B안.md — 최소 기능 요구사항(C1~C7)의 출처</li>
+      <li>doc/team-deliverables/6_개발로드맵PRD.md — MVP Must-have 분류</li>
+      <li>doc/source/decisions/20260826_박물관방문일정_협의.md — 실사 리스크 및 방문 일정</li>
+    </ul>
+  </section>
+
+  <footer>
+    doc/qna/20260902-1353_하드웨어최소요구치_대표님요청.md · 어린이 운전면허발급기 프로젝트
+  </footer>
+
+</div>
+</body>
+</html>

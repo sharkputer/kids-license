@@ -1,0 +1,894 @@
+<title>어린이 운전면허발급기 화면 시안</title>
+<style>
+  :root{
+    --ink:#12212e; --muted:#5b7185; --line:#c9d8e4;
+    --sky:#d9f0f2; --sky2:#bfe6ea; --teal:#37b6c4; --teal-d:#1d8f9d;
+    --blue:#1f6fb8; --blue-d:#164e83; --navy:#12406e;
+    --yellow:#f7c948; --card:#fff; --ok:#2e9e6b; --warn:#d9822b; --bad:#c0392b;
+    --page-bg:#e7edf2;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Malgun Gothic","맑은 고딕",-apple-system,"Segoe UI",sans-serif;
+    background:var(--page-bg); color:var(--ink); -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+
+  /* ── 슬라이드: 16:9 ── */
+  .slide{
+    position:relative; width:1280px; height:720px; margin:0 auto 26px;
+    background:#fff; overflow:hidden; display:flex; flex-direction:column;
+    box-shadow:0 3px 14px rgba(0,0,0,.16);
+  }
+  .stage{flex:1; position:relative; overflow:hidden;}
+  .caption{
+    flex:0 0 78px; background:var(--navy); color:#fff;
+    display:flex; align-items:center; gap:14px; padding:0 26px;
+  }
+  .cap-id{
+    flex:none; font-size:15px; font-weight:700; letter-spacing:.5px;
+    background:rgba(255,255,255,.16); padding:6px 12px; border-radius:5px;
+  }
+  .cap-title{flex:none; font-size:20px; font-weight:700;}
+  .cap-ab{
+    flex:none; font-size:11.5px; font-weight:800; letter-spacing:.3px;
+    background:#2a7fb8; color:#fff; padding:4px 9px; border-radius:4px;
+  }
+  .cap-ab.ab-a{background:#7d5ba6;}
+  .cap-note{font-size:14.5px; line-height:1.45; opacity:.93;}
+  .cap-tag{
+    flex:none; margin-left:auto; font-size:13px; font-weight:700;
+    padding:6px 13px; border-radius:20px; white-space:nowrap;
+  }
+  .t-new{background:var(--ok);} .t-fix{background:var(--warn);} .t-keep{background:#4a6b86;} .t-a{background:#7d5ba6;}
+
+  /* ── 키오스크 화면 ── */
+  .kiosk{position:absolute; inset:0; display:flex; flex-direction:column;}
+  .k-head{
+    height:34px; flex:none; display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px; font-size:12px; color:#4d7d92; background:rgba(255,255,255,.5);
+  }
+  .k-body{flex:1; position:relative; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:22px 34px 30px; gap:15px;}
+  .k-foot{
+    height:40px; flex:none; background:rgba(255,255,255,.62); color:#3b6b80;
+    display:flex; align-items:center; justify-content:center; font-size:14px; letter-spacing:1px;
+  }
+  .bg-sky{background:linear-gradient(#eaf9fa,var(--sky));}
+  .bg-teal{background:var(--teal);}
+
+  /* 도로 장식 */
+  .road{position:absolute; left:0; right:0; height:64px; opacity:.5;}
+  .road svg{width:100%; height:100%;}
+
+  /* 문구 */
+  .ko{font-size:31px; font-weight:800; line-height:1.3; text-align:center;}
+  .zh{font-size:20px; font-weight:600; opacity:.82; text-align:center;}
+  .en{font-size:19px; font-weight:600; opacity:.82; text-align:center;}
+  .on-teal .ko,.on-teal .zh,.on-teal .en{color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.13);}
+
+  /* 버튼 */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:9px;
+    padding:17px 34px; border-radius:13px; font-size:21px; font-weight:800;
+    background:var(--teal); color:#fff; box-shadow:0 4px 0 var(--teal-d);
+  }
+  .btn.lg{padding:23px 52px; font-size:26px; border-radius:16px;}
+  .btn.ghost{background:#fff; color:var(--teal-d); box-shadow:0 4px 0 #b9d4d8; border:2px solid #b9d4d8;}
+  .btn.big-yellow{background:var(--yellow); color:#4a3608; box-shadow:0 5px 0 #cfa32c;}
+  .btn-row{display:flex; gap:18px; align-items:center; justify-content:center; flex-wrap:wrap;}
+
+  /* 쿠폰 일러스트 */
+  .coupon{
+    width:186px; height:104px; border-radius:9px; background:var(--yellow);
+    border:3px dashed #b98f14; display:flex; align-items:center; justify-content:center;
+    font-size:17px; font-weight:800; color:#4a3608; position:relative;
+  }
+  .arrow-down{font-size:36px; color:var(--teal-d); line-height:1;}
+
+  /* 진행 표시 */
+  .steps{display:flex; gap:9px; align-items:center;}
+  .step{
+    display:flex; align-items:center; gap:7px; font-size:14px; font-weight:700;
+    color:#7ba0b3; background:rgba(255,255,255,.72); padding:6px 14px; border-radius:18px;
+  }
+  .step .num{
+    width:21px; height:21px; border-radius:50%; background:#c3d8e2; color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:12px;
+  }
+  .step.on{color:#fff; background:var(--teal);} .step.on .num{background:#fff; color:var(--teal);}
+  .step.done{color:var(--ok); background:rgba(255,255,255,.9);} .step.done .num{background:var(--ok);}
+
+  /* 언어 전환 */
+  .lang{display:flex; gap:9px;}
+  .lang .f{
+    width:60px; height:42px; border-radius:8px; border:2px solid #fff;
+    display:flex; align-items:center; justify-content:center; font-size:22px;
+    background:#fff; box-shadow:0 2px 4px rgba(0,0,0,.12);
+  }
+  .lang .f.on{outline:4px solid var(--yellow); outline-offset:1px;}
+
+  /* 대형 키보드 */
+  .kbd{display:flex; flex-direction:column; gap:9px; align-items:center;}
+  .kbd .row{display:flex; gap:9px;}
+  .kbd .key{
+    width:78px; height:62px; border-radius:11px; background:#fff; color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px; font-weight:700; box-shadow:0 3px 0 #b9ccd6;
+  }
+  .kbd .key.wide{width:150px; font-size:18px;}
+  .kbd .key.act{background:var(--teal); color:#fff; box-shadow:0 3px 0 var(--teal-d);}
+  .field{
+    width:660px; height:74px; border-radius:12px; background:#fff; border:3px solid #a9d9de;
+    display:flex; align-items:center; padding:0 20px; font-size:32px; font-weight:800; letter-spacing:3px;
+  }
+  .caret{display:inline-block; width:3px; height:36px; background:var(--teal); margin-left:4px;}
+
+  /* 면허증 카드 */
+  .lic{
+    width:330px; height:210px; border-radius:11px; background:#fff; overflow:hidden;
+    box-shadow:0 5px 14px rgba(0,0,0,.19); display:flex; flex-direction:column; flex:none;
+  }
+  .lic .top{background:var(--blue); color:#fff; font-size:10.5px; font-weight:700; padding:6px 9px; letter-spacing:.3px;}
+  .lic .mid{flex:1; display:flex; gap:9px; padding:9px;}
+  .lic .photo{width:78px; height:98px; border-radius:4px; background:#dbe6ee; display:flex;
+    align-items:center; justify-content:center; font-size:30px; flex:none;}
+  .lic .fields{flex:1; display:flex; flex-direction:column; gap:6px; justify-content:center;}
+  .lic .fr{display:flex; gap:7px; align-items:baseline;}
+  .lic .fk{font-size:9px; color:var(--muted); width:44px; flex:none;}
+  .lic .fv{font-size:12px; font-weight:700;}
+  .lic .flags{display:flex; gap:2px; padding:0 9px 8px; font-size:9px;}
+  .lic.marble{background:linear-gradient(135deg,#f6f3ee,#e6e0d5);}
+  .lic.marble .top{background:#6b5b48;}
+  .lic.euro .top{background:#123f8a;}
+  .lic.euro{background:linear-gradient(#fff,#eef3fb);}
+
+  /* 촬영 프리뷰 */
+  .cam{
+    width:330px; height:250px; border-radius:11px; background:#2b3a44; flex:none;
+    display:flex; align-items:center; justify-content:center; font-size:64px; color:#8fa6b3;
+    border:4px solid #fff; box-shadow:0 4px 10px rgba(0,0,0,.2);
+  }
+  .split{display:flex; gap:30px; align-items:center; justify-content:center;}
+
+  /* 퀴즈(삭제됨 — 스타일은 되살릴 경우 대비해 남겨둔다) */
+  .qbox{
+    background:rgba(255,255,255,.9); border-radius:18px; padding:26px 34px;
+    display:flex; flex-direction:column; align-items:center; gap:18px; max-width:840px;
+  }
+  .oxrow{display:flex; gap:60px;}
+  .ox{
+    width:132px; height:132px; border-radius:50%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; font-size:20px; font-weight:800; color:#fff; gap:1px;
+  }
+  .ox.o{background:#41b57a; box-shadow:0 5px 0 #2c8659;} .ox.x{background:#e0714f; box-shadow:0 5px 0 #b3543a;}
+  .ox small{font-size:12px; font-weight:600; opacity:.92;}
+
+  /* 발급 진행 */
+  .bar{width:620px; height:26px; border-radius:13px; background:rgba(255,255,255,.75); overflow:hidden;}
+  .bar>i{display:block; height:100%; width:62%; background:var(--teal);}
+
+  /* 주석 핀 */
+  /* 핀은 라인박스 안의 span으로 그린다 — 절대배치 블록에 border를 직접 주면
+     헤드리스 렌더러에서 박스가 늘어나는 현상이 있어 래퍼/내용을 분리했다. */
+  .pin{position:absolute; z-index:5; line-height:0;}
+  .pin>span, .pin{font-size:12.5px;}
+  .pin>span{
+    display:inline-block; white-space:nowrap; line-height:1.35; font-weight:700;
+    background:#fff; color:var(--bad); border:2px solid var(--bad); border-radius:16px;
+    padding:5px 12px; box-shadow:0 2px 7px rgba(0,0,0,.18);
+  }
+  .pin.ok>span{color:var(--ok); border-color:var(--ok);}
+  .pin.info>span{color:var(--blue-d); border-color:var(--blue-d);}
+
+  /* 표지·간지 */
+  .cover{background:linear-gradient(140deg,var(--navy),#1d6ea8); color:#fff;
+    display:flex; flex-direction:column; justify-content:center; padding:0 84px; gap:20px;}
+  .cover h1{font-size:52px; font-weight:800; line-height:1.22;}
+  .cover .sub{font-size:22px; opacity:.93; line-height:1.6;}
+  .cover .meta{margin-top:14px; font-size:15px; opacity:.8; line-height:1.9;}
+  .divider{background:var(--navy); color:#fff; display:flex; flex-direction:column;
+    justify-content:center; padding:0 84px; gap:16px;}
+  .divider h2{font-size:42px; font-weight:800;}
+  .divider p{font-size:19px; opacity:.9; line-height:1.65; max-width:940px;}
+  .rule{width:78px; height:5px; background:var(--yellow); border-radius:3px;}
+
+  /* 정보 슬라이드 */
+  .info{padding:52px 62px; display:flex; flex-direction:column; gap:20px; height:100%;}
+  .info h2{font-size:33px; font-weight:800;}
+  .info table{width:100%; border-collapse:collapse; font-size:16px;}
+  .info th,.info td{border:1px solid var(--line); padding:10px 13px; text-align:left; vertical-align:top;}
+  .info th{background:#eef4f8; font-weight:700; font-size:15px;}
+  .info .note{font-size:14.5px; color:var(--muted); line-height:1.6;}
+  .badge{display:inline-block; font-size:12px; font-weight:700; padding:2px 9px; border-radius:11px; color:#fff;}
+  .b-new{background:var(--ok);} .b-fix{background:var(--warn);} .b-keep{background:#4a6b86;} .b-a{background:#7d5ba6;}
+
+  @page{size:1280px 720px; margin:0;}
+  @media print{
+    body{background:#fff;}
+    .slide{margin:0; box-shadow:none; break-after:page; page-break-after:always;}
+    .slide:last-child{break-after:auto; page-break-after:auto;}
+  }
+</style>
+
+<!-- ══════════ 표지 ══════════ -->
+<section class="slide">
+  <div class="stage cover">
+    <div style="font-size:17px; letter-spacing:3px; opacity:.85;">제주 세계자동차박물관 · kids-license</div>
+    <h1>어린이 운전면허발급기<br>사용자 시나리오 화면 시안</h1>
+    <div class="sub">A안 — 면허증 양식 변경 가능 &nbsp;·&nbsp; B안 — 기존 고정 양식</div>
+    <div class="meta">
+      2026-08-12 · 박종범 팀장<br>
+      근거: 현장 촬영본 프레임 단위 분석(133초) · 이슈사항 5건(2026-07-20) · 구축작업계획 v1.0<br>
+      <b>본 시안은 레이아웃 검토용이며 실제 동작은 포함하지 않는다. 디자인 확정본이 아니다.</b>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 읽는 법 ══════════ -->
+<section class="slide">
+  <div class="stage info">
+    <h2>이 문서를 읽는 법</h2>
+    <table>
+      <tr><th style="width:130px">구분</th><th style="width:150px">표시</th><th>의미</th></tr>
+      <tr><td>신규</td><td><span class="badge b-new">신규</span></td><td>현행에 없던 화면·요소</td></tr>
+      <tr><td>개선</td><td><span class="badge b-fix">개선</span></td><td>현행 화면이 있으나 이슈 해소를 위해 재설계</td></tr>
+      <tr><td>유지</td><td><span class="badge b-keep">유지</span></td><td>현행 흐름을 그대로 승계</td></tr>
+      <tr><td>A안 전용</td><td><span class="badge b-a">A안</span></td><td>양식 변경 가능(A안)에서만 등장</td></tr>
+    </table>
+    <p class="note">
+      · 화면 규격은 <b>16:9 가로</b> — 현장 촬영본의 터치 모니터 실측 비율에 맞췄다.<br>
+      · 각 슬라이드 하단 띠에 <b>화면 ID · 명칭 · 해소하는 이슈</b>를 적었다.<br>
+      · 화면 위 <span style="color:var(--bad); font-weight:700;">빨간 핀</span>은 현행 대비 <b>바뀐 지점</b>,
+        <span style="color:var(--ok); font-weight:700;">초록 핀</span>은 <b>이미 있으나 살리는 요소</b>다.<br>
+      · 하단 띠 왼쪽에 <span style="background:#2a7fb8; color:#fff; padding:2px 7px; border-radius:4px;
+        font-size:11.5px; font-weight:800;">A·B 공통</span> /
+        <span style="background:#7d5ba6; color:#fff; padding:2px 7px; border-radius:4px;
+        font-size:11.5px; font-weight:800;">A안 전용</span> /
+        배지로
+        <b>어느 안에 속한 화면인지</b>를 매 장에 표시했다.<br>
+      · <b>S1~S6(+예외 S1-2·S1-3)은 A·B 공통</b>이고, <b>A안은 S4.5(양식 선택)만 추가</b>된다. 그 외 차이는 없다 —
+        <b>다음 장에서 두 안을 나란히 비교한다.</b>
+    </p>
+    <p class="note" style="border-left:4px solid var(--warn); padding-left:13px; background:#fdf6ec;">
+      ⚠️ <b>색·서체·일러스트는 현행 화면을 참고한 임시값</b>이다. 촬영본이 실내 조명 아래라
+      정확한 색값을 추출할 수 없었고, 박물관 브랜드 가이드도 아직 없다. <b>레이아웃과 흐름만 보라.</b>
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ A안 · B안 구조 비교 ══════════ -->
+<section class="slide">
+  <div class="stage info">
+    <h2>A안 · B안은 무엇이 다른가</h2>
+    <p class="note" style="margin-top:-6px;">
+      <b>갈리는 것은 「면허증 양식을 우리가 편집할 수 있는가」 하나뿐이다.</b>
+      화면 흐름은 <b>S4.5(양식 선택) 한 화면</b>을 빼면 완전히 같다.
+    </p>
+    <div style="display:flex; gap:26px; align-items:stretch; margin-top:4px;">
+      <div style="flex:1; border:2px solid #7d5ba6; border-radius:12px; overflow:hidden;">
+        <div style="background:#7d5ba6; color:#fff; padding:9px 14px; font-size:17px; font-weight:800;">
+          A안 — 양식 변경 가능
+        </div>
+        <div style="padding:13px 15px; font-size:14.5px; line-height:2;">
+          S1 대기 → S2 쿠폰 → S3 사진 → S4 이름<br>
+          <b style="color:#7d5ba6;">→ S4.5 양식 선택/배정 ★</b><br>
+          → S5 최종 확인 → S6 발급
+          <div style="margin-top:11px; padding-top:11px; border-top:1px dashed #cbb8e0; font-size:13.5px; color:var(--muted); line-height:1.6;">
+            <b style="color:#7d5ba6;">화면 7개</b> · 박물관 컨셉 반영 가능<br>
+            <b style="color:var(--bad);">프린터가 임의 래스터 인쇄를 지원해야 성립</b>
+          </div>
+        </div>
+      </div>
+      <div style="flex:0 0 78px; display:flex; align-items:center; justify-content:center;
+                  font-size:15px; font-weight:800; color:var(--muted); text-align:center; line-height:1.5;">
+        이 한<br>화면만<br>차이
+      </div>
+      <div style="flex:1; border:2px solid #2a7fb8; border-radius:12px; overflow:hidden;">
+        <div style="background:#2a7fb8; color:#fff; padding:9px 14px; font-size:17px; font-weight:800;">
+          B안 — 기존 고정 양식
+        </div>
+        <div style="padding:13px 15px; font-size:14.5px; line-height:2;">
+          S1 대기 → S2 쿠폰 → S3 사진 → S4 이름<br>
+          <span style="color:#9fb3c0;">(양식 선택 없음)</span><br>
+          → S5 최종 확인 → S6 발급
+          <div style="margin-top:11px; padding-top:11px; border-top:1px dashed #b8d3e4; font-size:13.5px; color:var(--muted); line-height:1.6;">
+            <b style="color:#2a7fb8;">화면 6개</b> · 최단 발급 시간<br>
+            <b style="color:var(--ok);">하드웨어 제약 없음 — 현행 방식 그대로</b>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="border-left:4px solid #2a7fb8; padding-left:13px; background:#eef6fb; margin-top:2px;">
+      📌 <b>그래서 이 문서에 B안 전용 화면은 없다.</b> B안 = <b>공통 S1~S6이 곧 전부</b>이고,
+      A안 = 공통 S1~S6 + <b>S4.5</b>다. 뒤따르는 공통 화면 6장을 <b>B안의 완성된 시나리오로 읽으면 된다.</b>
+    </p>
+    <p class="note" style="border-left:4px solid #0f5c52; padding-left:13px; background:#eaf6f3; margin-top:-8px;">
+      🆕 <b>사진 누적·선택은 A·B 공통 기본 사양이다.</b> 다시 찍어도 이전 사진을 버리지 않고 쌓아뒀다가
+      <b>S5 최종 확인에서 찍은 것 전부를 놓고 고른다</b>(2026-08-12 추가). 어느 안을 택하든 동일하게 들어간다.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ 간지: 공통 ══════════ -->
+<section class="slide">
+  <div class="stage divider">
+    <div class="rule"></div>
+    <h2>공통 화면 S1~S6 <span style="font-size:26px; opacity:.85;">= B안 전체 시나리오</span></h2>
+    <p>양식 결정과 무관하게 확정 가능한 구간이다. <b>이슈 5건 전부가 여기서 해소된다</b> —
+       CTO 합의를 기다리지 않고 진행할 수 있다.<br>
+       <b>B안을 채택하면 이 6장이 시나리오의 전부</b>이고, A안은 여기에 S4.5 한 화면이 더해진다.</p>
+  </div>
+</section>
+
+<!-- ── S1 대기 ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body">
+        <div class="ko" style="color:var(--blue-d)">어린이 국제 운전면허증을 만들어요</div>
+        <div class="zh">制作儿童国际驾照</div>
+        <div class="en">Make your children's international driving license</div>
+        <div class="btn big-yellow lg" style="margin-top:6px;">👆 화면을 터치해서 시작하기</div>
+        <div style="display:flex; align-items:center; gap:11px; margin-top:2px;
+                    background:rgba(255,255,255,.78); padding:10px 20px; border-radius:11px;">
+          <div style="font-size:26px;">🎟</div>
+          <div style="font-size:15px; font-weight:700; color:#3b6b80; line-height:1.5;">
+            <b>쿠폰이 있어야 발급됩니다</b> — 쿠폰을 먼저 넣어도 바로 시작돼요<br>
+            <span style="font-size:13.5px; opacity:.85;">凭优惠券发放 · Coupon required</span>
+          </div>
+        </div>
+        <div class="lang" style="margin-top:6px;">
+          <div class="f on">🇰🇷</div><div class="f">🇨🇳</div><div class="f">🇺🇸</div><div class="f">🇯🇵</div>
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin" style="top:56px; left:18px;"><span>✕ 「이용금액 투입」 문구 삭제</span></div>
+    <div class="pin ok" style="top:56px; right:18px;"><span>🆕 쿠폰 필요를 <b>대기화면에 미리 고지</b></span></div>
+    <div class="pin info" style="bottom:96px; left:18px;"><span>국기 아이콘 — 글자 몰라도 전환</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S1</span><span class="cap-ab">A·B 공통</span><span class="cap-title">대기 화면</span>
+    <span class="cap-note">유료 자판기 문구를 걷어내고 쿠폰 안내로 교체 · 임시 안내문을 화면으로 흡수<br>
+      <b>해소: 이슈 1-A(터치 유도) · 이슈 2(쿠폰 문구) · 이슈 5 후단(언어 전환)</b></span>
+    <span class="cap-tag t-fix">개선</span>
+  </div>
+</section>
+
+<!-- ── S1-2 쿠폰 투입 대기 (신규) ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body" style="gap:13px;">
+        <div class="steps" style="margin-bottom:2px;">
+          <div class="step on"><span class="num">1</span>쿠폰</div>
+          <div class="step"><span class="num">2</span>사진</div>
+          <div class="step"><span class="num">3</span>이름</div>
+          <div class="step"><span class="num">4</span>발급</div>
+        </div>
+        <div class="ko" style="font-size:29px; color:var(--blue-d)">쿠폰을 넣어주세요</div>
+        <div class="zh">请投入优惠券</div>
+        <div class="en">Please insert your coupon</div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:5px; margin-top:2px;">
+          <div class="coupon">🎟 쿠폰 COUPON</div>
+          <div class="arrow-down">↓</div>
+          <div style="font-size:15px; font-weight:800; color:var(--teal-d);">방향은 상관없어요</div>
+        </div>
+        <div style="display:flex; gap:14px; align-items:center; margin-top:2px;">
+          <div style="font-size:14px; font-weight:700; color:#5b8ba0; background:rgba(255,255,255,.8);
+                      padding:9px 18px; border-radius:9px; line-height:1.5;">
+            🎟 쿠폰이 없으세요? <b>매표소에서 받으실 수 있어요</b>
+          </div>
+          <div class="btn ghost">← 처음으로</div>
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin ok" style="top:56px; left:18px;"><span>🆕 <b>쿠폰 없이는 다음으로 못 간다</b></span></div>
+    <div class="pin info" style="top:56px; right:18px;"><span>쿠폰 없는 손님에게 <b>받는 곳 안내</b></span></div>
+    <div class="pin info" style="bottom:96px; left:18px;"><span>일정 시간 무입력 → 대기화면 복귀</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S1-2</span><span class="cap-ab">A·B 공통</span><span class="cap-title">쿠폰 투입 대기</span>
+    <span class="cap-note">🆕 <b>쿠폰 인식이 유일한 출구다</b> — 터치로 시작해도 여기서 반드시 쿠폰을 넣어야 진행된다<br>
+      <b>쿠폰 없이 촬영·발급까지 가버리는 경로를 차단</b>(2026-08-12 예외처리 보강)</span>
+    <span class="cap-tag t-new">신규</span>
+  </div>
+</section>
+
+<!-- ── S1-3 쿠폰 오류 (신규) ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body" style="gap:14px;">
+        <div class="steps" style="margin-bottom:2px;">
+          <div class="step on"><span class="num">1</span>쿠폰</div>
+          <div class="step"><span class="num">2</span>사진</div>
+          <div class="step"><span class="num">3</span>이름</div>
+          <div class="step"><span class="num">4</span>발급</div>
+        </div>
+        <div style="font-size:62px;">🎟❓</div>
+        <div class="ko" style="font-size:27px; color:#b3543a">쿠폰을 읽지 못했어요</div>
+        <div class="zh">无法识别优惠券</div>
+        <div class="en">Could not read the coupon</div>
+        <div style="font-size:16px; font-weight:700; color:#5b8ba0; background:rgba(255,255,255,.85);
+                    padding:12px 22px; border-radius:11px; text-align:center; line-height:1.7;">
+          쿠폰이 <b>구겨졌거나 찢어지지</b> 않았는지 확인해주세요<br>
+          <span style="font-size:14.5px;">다시 넣어도 안 되면 <b>직원을 불러주세요</b></span>
+        </div>
+        <div class="btn-row">
+          <div class="btn ghost">← 처음으로</div>
+          <div class="btn lg">🎟 다시 넣기</div>
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin ok" style="top:56px; left:18px;"><span>🆕 <b>인식 실패 예외처리</b></span></div>
+    <div class="pin info" style="top:56px; right:18px;"><span>3회 실패 시 <b>직원 호출 안내</b> 강조</span></div>
+    <div class="pin" style="bottom:96px; left:18px;"><span>실패해도 <b>쿠폰은 반환</b>(실사 확인)</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S1-3</span><span class="cap-ab">A·B 공통</span><span class="cap-title">쿠폰 인식 실패</span>
+    <span class="cap-note">🆕 원인을 짚어주고 재시도 경로를 준다 · 반복 실패 시에만 직원 호출로 넘긴다<br>
+      <b>개선점 1(직원 없이 스스로)과 충돌하지 않게 — 직원 호출은 최후 수단</b></span>
+    <span class="cap-tag t-new">신규</span>
+  </div>
+</section>
+
+<!-- ── S2 쿠폰 인식 ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body">
+        <div class="steps" style="margin-bottom:4px;">
+          <div class="step on"><span class="num">1</span>쿠폰</div>
+          <div class="step"><span class="num">2</span>사진</div>
+          <div class="step"><span class="num">3</span>이름</div>
+          <div class="step"><span class="num">4</span>발급</div>
+        </div>
+        <div style="font-size:70px;">🎟 ✅</div>
+        <div class="ko" style="color:var(--blue-d)">쿠폰을 확인했어요!</div>
+        <div class="zh">优惠券确认完成</div>
+        <div class="en">Coupon accepted</div>
+        <div class="btn lg" style="margin-top:8px;">다음 →</div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin ok" style="top:56px; left:18px;"><span>진행 단계 표시 — 상시 노출</span></div>
+    <div class="pin" style="bottom:96px; right:18px;"><span>방향 무관 인식 <b>(실사 확인)</b></span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S2</span><span class="cap-ab">A·B 공통</span><span class="cap-title">쿠폰 인식</span>
+    <span class="cap-note">인식 성공을 즉시 피드백하고 다음으로 · 진행 단계 표시를 전 구간에 도입<br>
+      <b>해소: 이슈 3(투입 방향) — 단, 하드웨어 성능에 종속</b></span>
+    <span class="cap-tag t-fix">개선</span>
+  </div>
+</section>
+
+<!-- ── S4 촬영 ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body" style="gap:12px;">
+        <div class="steps">
+          <div class="step done"><span class="num">✓</span>쿠폰</div>
+          <div class="step on"><span class="num">2</span>사진</div>
+          <div class="step"><span class="num">3</span>이름</div>
+          <div class="step"><span class="num">4</span>발급</div>
+        </div>
+        <div style="font-size:23px; font-weight:800; color:var(--blue-d);">카메라를 보고 웃어주세요 📷</div>
+        <div class="split">
+          <div class="cam">🧒</div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:9px;">
+            <div style="font-size:14px; font-weight:800; color:var(--teal-d);">지금까지 찍은 사진</div>
+            <div style="display:flex; gap:9px;">
+              <div style="width:74px; height:92px; border-radius:7px; background:#dbe6ee;
+                          display:flex; align-items:center; justify-content:center; font-size:30px;
+                          border:3px solid #b9d4d8;">🧒</div>
+              <div style="width:74px; height:92px; border-radius:7px; background:#dbe6ee;
+                          display:flex; align-items:center; justify-content:center; font-size:30px;
+                          border:3px solid #b9d4d8;">🧒</div>
+              <div style="width:74px; height:92px; border-radius:7px; background:#eef6f7;
+                          display:flex; align-items:center; justify-content:center; font-size:26px;
+                          border:3px dashed #a9d9de; color:#7ba0b3;">＋</div>
+            </div>
+            <div style="font-size:13.5px; font-weight:700; color:#5b8ba0; background:rgba(255,255,255,.8);
+                        padding:7px 14px; border-radius:9px; text-align:center; line-height:1.5;">
+              <b>2장 보관 중</b> · 최대 4장<br>
+              <span style="color:var(--teal-d);">마지막에 골라요</span>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:2px;">
+          <div class="btn ghost lg">📷 한 장 더 찍기</div>
+          <div class="btn lg">다 찍었어요 →</div>
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin ok" style="top:56px; left:18px;"><span>🆕 이전 사진을 <b>버리지 않고 누적</b></span></div>
+    <div class="pin" style="top:56px; right:18px;"><span>「다시 찍기」→ <b>「한 장 더 찍기」</b></span></div>
+    <div class="pin" style="bottom:104px; left:18px;"><span>버튼 <b>중앙·대형·고대비</b>로</span></div>
+    <div class="pin" style="bottom:96px; right:18px;"><span>✕ <b>자동 진행 타이머 제거</b></span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S3</span><span class="cap-ab">A·B 공통</span><span class="cap-title">사진 촬영 — 누적</span>
+    <span class="cap-note">🆕 <b>재촬영이 덮어쓰기가 아니라 추가</b>가 된다 — 찍은 사진을 버리지 않고 쌓아 S5에서 고른다<br>
+      <b>해소: 이슈 4(사진 선택) — 배치·타이머 개선 + 누적 보관</b></span>
+    <span class="cap-tag t-fix">개선</span>
+  </div>
+</section>
+
+<!-- ── S5 이름 입력 ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-teal on-teal">
+      <div class="k-head" style="background:rgba(255,255,255,.22); color:#eafcff;">
+        <span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span>
+      </div>
+      <div class="k-body" style="gap:13px;">
+        <div class="ko" style="font-size:26px;">면허증에 넣을 이름을 입력해주세요</div>
+        <div class="zh" style="font-size:16px;">请输入驾照上要打印的名字</div>
+        <div class="field">홍길동<span class="caret"></span></div>
+        <div class="kbd">
+          <div class="row">
+            <div class="key">ㅂ</div><div class="key">ㅈ</div><div class="key">ㄷ</div>
+            <div class="key">ㄱ</div><div class="key">ㅅ</div><div class="key">ㅛ</div>
+            <div class="key">ㅕ</div><div class="key">ㅑ</div>
+          </div>
+          <div class="row">
+            <div class="key">ㅁ</div><div class="key">ㄴ</div><div class="key">ㅇ</div>
+            <div class="key">ㄹ</div><div class="key">ㅎ</div><div class="key">ㅗ</div>
+            <div class="key">ㅓ</div><div class="key">ㅏ</div>
+          </div>
+          <div class="row">
+            <div class="key wide">🇰🇷 한/영</div><div class="key">ㅋ</div><div class="key">ㅌ</div>
+            <div class="key">ㅊ</div><div class="key">ㅍ</div>
+            <div class="key wide">⌫ 지우기</div>
+          </div>
+        </div>
+        <div class="btn lg" style="background:var(--yellow); color:#4a3608; box-shadow:0 5px 0 #cfa32c;">
+          다 썼어요 →
+        </div>
+      </div>
+      <div class="k-foot" style="background:rgba(255,255,255,.22); color:#eafcff;">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin" style="top:56px; left:18px;"><span>✕ 데스크톱 QWERTY 폐기</span></div>
+    <div class="pin" style="top:56px; right:18px;"><span>키 <b>78×62px</b> — 어린이 기준</span></div>
+    <div class="pin info" style="bottom:96px; left:18px;"><span>「한/영」에 국기 병기</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S4</span><span class="cap-ab">A·B 공통</span><span class="cap-title">이름 입력</span>
+    <span class="cap-note">PC용 전체 키보드를 축소 이식한 현행을 폐기하고 키오스크 전용 대형 키보드로 교체<br>
+      <b>해소: 이슈 5 전단(키보드 크기) · 이슈 5 후단(언어 전환)</b></span>
+    <span class="cap-tag t-fix">개선</span>
+  </div>
+</section>
+
+<!-- ── S6 최종 확인 ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body" style="gap:15px;">
+        <div class="steps">
+          <div class="step done"><span class="num">✓</span>쿠폰</div>
+          <div class="step done"><span class="num">✓</span>사진</div>
+          <div class="step done"><span class="num">✓</span>이름</div>
+          <div class="step on"><span class="num">4</span>발급</div>
+        </div>
+        <div class="ko" style="font-size:26px; color:var(--blue-d)">마음에 드는 사진을 골라주세요</div>
+        <div style="display:flex; gap:24px; align-items:center;">
+          <div style="display:flex; gap:11px;">
+            <div style="width:92px; height:115px; border-radius:8px; background:#dbe6ee; display:flex;
+                        align-items:center; justify-content:center; font-size:36px; border:3px solid #cdd9e2;">🧒</div>
+            <div style="width:92px; height:115px; border-radius:8px; background:#dbe6ee; display:flex;
+                        align-items:center; justify-content:center; font-size:36px;
+                        outline:5px solid var(--yellow); outline-offset:2px; border:3px solid #fff;">🧒</div>
+            <div style="width:92px; height:115px; border-radius:8px; background:#dbe6ee; display:flex;
+                        align-items:center; justify-content:center; font-size:36px; border:3px solid #cdd9e2;">🧒</div>
+          </div>
+          <div style="font-size:28px; color:#8fb0c0;">→</div>
+          <div class="lic" style="width:340px; height:216px;">
+            <div class="top" style="font-size:11px;">CHILDREN'S INTERNATIONAL DRIVING LICENSE</div>
+            <div class="mid" style="padding:10px; gap:11px;">
+              <div class="photo" style="width:82px; height:104px; font-size:33px;">🧒</div>
+              <div class="fields">
+                <div class="fr"><span class="fk" style="font-size:9px;">성명</span><span class="fv" style="font-size:14px;">홍길동</span></div>
+                <div class="fr"><span class="fk" style="font-size:9px;">발행기관</span><span class="fv" style="font-size:12px;">세계자동차박물관</span></div>
+                <div class="fr"><span class="fk" style="font-size:9px;">발행일자</span><span class="fv" style="font-size:12px;">2026.08.12</span></div>
+                <div class="fr"><span class="fk" style="font-size:9px;">번호</span><span class="fv" style="font-size:12px;">2026-0812-0147</span></div>
+              </div>
+            </div>
+            <div class="flags" style="font-size:10px;">🇰🇷🇺🇸🇯🇵🇨🇳🇩🇪🇫🇷🇬🇧🇮🇹🇪🇸🇷🇺</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <div class="btn ghost">📷 다시 찍기</div>
+          <div class="btn big-yellow lg">면허증 만들기 🖨</div>
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin ok" style="top:56px; left:18px;"><span>🆕 고르면 <b>미리보기에 즉시 반영</b></span></div>
+    <div class="pin info" style="top:56px; right:18px;"><span>인쇄 직전 최종 확인</span></div>
+    <div class="pin info" style="bottom:96px; left:18px;"><span>🔒 발급 후 <b>전량 파기</b>(세션 한정)</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S5</span><span class="cap-ab">A·B 공통</span><span class="cap-title">최종 확인 — 사진 선택</span>
+    <span class="cap-note">🆕 <b>찍은 것 전부를 놓고 고른다</b> — <i>"아까 게 나았는데"</i>를 되돌릴 수 있다<br>
+      <b>해소: 이슈 4 — 잘못 찍힌 사진의 출력을 마지막에 막는 가장 강한 지점</b></span>
+    <span class="cap-tag t-new">신규</span>
+  </div>
+</section>
+
+<!-- ── S7 발급 진행 ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body" style="gap:19px;">
+        <div style="font-size:76px;">🖨</div>
+        <div class="ko" style="color:var(--blue-d)">면허증을 만들고 있어요</div>
+        <div class="zh">正在制作驾照</div>
+        <div class="en">Printing your license</div>
+        <div class="bar"><i></i></div>
+        <div style="font-size:21px; font-weight:800; color:var(--teal-d);">약 12초 남았어요</div>
+        <div style="font-size:17px; font-weight:700; color:#5b8ba0; background:rgba(255,255,255,.75);
+                    padding:11px 22px; border-radius:11px;">
+          👇 아래 <b>「카드 나오는 곳」</b>에서 받아가세요
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin" style="top:56px; right:18px;"><span><b>남은 시간 표시</b> — 현행에 없음</span></div>
+    <div class="pin info" style="bottom:96px; left:18px;"><span>배출구 위치 안내</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S6</span><span class="cap-ab">A·B 공통</span><span class="cap-title">발급 진행 · 수령 안내</span>
+    <span class="cap-note">물리 인쇄 대기는 제거 불가 · 남은 시간과 배출구 위치를 안내해 직원 호출을 막는다<br>
+      <b>해소: 개선점 1(직원 없이 스스로)</b></span>
+    <span class="cap-tag t-fix">개선</span>
+  </div>
+</section>
+
+<!-- ══════════ 간지: A안 ══════════ -->
+<section class="slide">
+  <div class="stage divider" style="background:#4a3570;">
+    <div class="rule" style="background:#c9a8ff;"></div>
+    <h2>A안 전용 — 면허증 양식 변경 가능</h2>
+    <p>A안은 <b>S4.5(양식 선택) 한 화면만 추가</b>된다. 나머지 S1~S6은 B안과 동일하다.<br>
+       <b>단계가 늘어나므로 「발급 시간 단축」과 충돌한다</b> — 아래 두 가지 방식을 비교한다.</p>
+  </div>
+</section>
+
+<!-- ── S4.5-a 양식 선택(노출형) ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body" style="gap:16px;">
+        <div class="ko" style="font-size:27px; color:var(--blue-d)">면허증 디자인을 골라주세요</div>
+        <div class="zh">请选择驾照样式 · Choose your license design</div>
+        <div style="display:flex; gap:22px; align-items:center;">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:7px;">
+            <div class="lic" style="width:250px; height:160px; outline:5px solid var(--yellow); outline-offset:2px;">
+              <div class="top" style="font-size:9px;">CHILDREN'S INTERNATIONAL DRIVING LICENSE</div>
+              <div class="mid" style="padding:7px;"><div class="photo" style="width:58px; height:74px; font-size:23px;">🧒</div>
+                <div class="fields"><div class="fr"><span class="fv" style="font-size:11px;">홍길동</span></div>
+                <div class="fr"><span class="fk" style="font-size:8px;">박물관</span></div></div></div>
+              <div class="flags" style="font-size:7px;">🇰🇷🇺🇸🇯🇵🇨🇳🇩🇪🇫🇷</div>
+            </div>
+            <div style="font-size:15px; font-weight:800; color:var(--teal-d);">기본</div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:7px;">
+            <div class="lic marble" style="width:250px; height:160px;">
+              <div class="top" style="font-size:9px;">CHILDREN'S INTERNATIONAL DRIVING LICENSE</div>
+              <div class="mid" style="padding:7px;"><div class="photo" style="width:58px; height:74px; font-size:23px;">🧒</div>
+                <div class="fields"><div class="fr"><span class="fv" style="font-size:11px;">홍길동</span></div>
+                <div class="fr"><span class="fk" style="font-size:8px;">박물관</span></div></div></div>
+              <div class="flags" style="font-size:7px;">🇰🇷🇺🇸🇯🇵🇨🇳🇩🇪🇫🇷</div>
+            </div>
+            <div style="font-size:15px; font-weight:800; color:#6b5b48;">대리석</div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:7px;">
+            <div class="lic euro" style="width:250px; height:160px;">
+              <div class="top" style="font-size:9px;">CHILDREN'S INTERNATIONAL DRIVING LICENSE</div>
+              <div class="mid" style="padding:7px;"><div class="photo" style="width:58px; height:74px; font-size:23px;">🧒</div>
+                <div class="fields"><div class="fr"><span class="fv" style="font-size:11px;">홍길동</span></div>
+                <div class="fr"><span class="fk" style="font-size:8px;">박물관</span></div></div></div>
+              <div class="flags" style="font-size:7px;">🇰🇷🇺🇸🇯🇵🇨🇳🇩🇪🇫🇷</div>
+            </div>
+            <div style="font-size:15px; font-weight:800; color:#123f8a;">유럽풍</div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:2px;">
+          <div class="btn ghost">건너뛰기</div>
+          <div class="btn lg">이걸로 할래요 →</div>
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin" style="top:56px; left:18px;"><span>⏱ <b>단계 +1 → 발급 시간 증가</b></span></div>
+    <div class="pin info" style="top:56px; right:18px;"><span>기본값 선택 + <b>건너뛰기</b></span></div>
+    <div class="pin info" style="bottom:96px; left:18px;"><span>글자보다 <b>그림으로</b> 구분</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S4.5-a</span><span class="cap-ab ab-a">A안 전용</span><span class="cap-title">양식 선택 — 노출형</span>
+    <span class="cap-note">선택지를 직접 보여준다 · 자유도는 최대, 그러나 <b>발급 시간이 늘어난다</b><br>
+      <b>박물관 컨셉(대리석·유럽풍) 반영 — 단, 이는 포토부스 트랙 논의라 적용 여부 확인 필요</b></span>
+    <span class="cap-tag t-a">A안</span>
+  </div>
+</section>
+
+<!-- ── S4.5-b 양식 자동배정(권장) ── -->
+<section class="slide">
+  <div class="stage">
+    <div class="kiosk bg-sky">
+      <div class="k-head"><span>세계자동차박물관</span><span>어린이 국제 운전면허증 발급기</span></div>
+      <div class="k-body" style="gap:15px;">
+        <div class="steps">
+          <div class="step done"><span class="num">✓</span>쿠폰</div>
+          <div class="step done"><span class="num">✓</span>사진</div>
+          <div class="step done"><span class="num">✓</span>이름</div>
+          <div class="step on"><span class="num">4</span>발급</div>
+        </div>
+        <div class="ko" style="font-size:27px; color:var(--blue-d)">이렇게 만들까요?</div>
+        <div class="lic marble" style="width:400px; height:254px;">
+          <div class="top" style="font-size:12px;">CHILDREN'S INTERNATIONAL DRIVING LICENSE</div>
+          <div class="mid" style="padding:11px; gap:12px;">
+            <div class="photo" style="width:96px; height:120px; font-size:38px;">🧒</div>
+            <div class="fields">
+              <div class="fr"><span class="fk" style="font-size:10px;">성명</span><span class="fv" style="font-size:15px;">홍길동</span></div>
+              <div class="fr"><span class="fk" style="font-size:10px;">발행기관</span><span class="fv" style="font-size:13px;">세계자동차박물관</span></div>
+              <div class="fr"><span class="fk" style="font-size:10px;">발행일자</span><span class="fv" style="font-size:13px;">2026.08.12</span></div>
+              <div class="fr"><span class="fk" style="font-size:10px;">번호</span><span class="fv" style="font-size:13px;">2026-0812-0147</span></div>
+            </div>
+          </div>
+          <div class="flags" style="font-size:11px;">🇰🇷🇺🇸🇯🇵🇨🇳🇩🇪🇫🇷🇬🇧🇮🇹🇪🇸🇷🇺</div>
+        </div>
+        <div class="btn-row">
+          <div class="btn ghost">🎨 다른 디자인</div>
+          <div class="btn big-yellow lg">면허증 만들기 🖨</div>
+        </div>
+      </div>
+      <div class="k-foot">손가락으로 화면을 가볍게 터치</div>
+    </div>
+    <div class="pin ok" style="top:56px; left:18px;"><span>⏱ <b>단계 증가 0</b> — S6에 흡수</span></div>
+    <div class="pin info" style="bottom:96px; right:18px;"><span>양식 <b>자동 배정</b> · 원하면 변경</span></div>
+  </div>
+  <div class="caption">
+    <span class="cap-id">S4.5-b</span><span class="cap-ab ab-a">A안 전용</span><span class="cap-title">양식 자동 배정 — 권장</span>
+    <span class="cap-note">선택 화면을 만들지 않고 <b>S6 최종 확인에 흡수</b> · 「다른 디자인」을 누른 사람만 선택지를 본다<br>
+      <b>양식 변경 자유도를 얻으면서 발급 시간 비용은 0에 수렴 — A안 채택 시 이 방식을 권장</b></span>
+    <span class="cap-tag t-a">A안</span>
+  </div>
+</section>
+
+<!-- ══════════ 예외 흐름 ══════════ -->
+<section class="slide">
+  <div class="stage info">
+    <h2>쿠폰 관문 — 예외 흐름</h2>
+    <p class="note" style="margin-top:-6px;">
+      🔴 <b>쿠폰 인식은 이 기기가 작동하는 유일한 조건이다</b>(2026-07-20 미팅:
+      <i>"비용 무료인데 쿠폰이나 이것만 인식해서 무료로 작동할 수 있게"</i>).
+      <b>따라서 쿠폰 없이 촬영·발급으로 넘어가는 경로가 있어서는 안 된다.</b>
+    </p>
+    <pre style="font-size:12.5px; line-height:1.55; background:#f4f8fb; border:1px solid var(--line);
+                border-radius:9px; padding:12px 18px; overflow:visible; font-family:Consolas,monospace;">
+[S1 대기]  ─── 화면 터치 ───┐
+      └─── 쿠폰 먼저 투입 ──┤
+                            ▼
+                    [S1-2 쿠폰 투입 대기]  ←─────┐
+                            │                    │
+              ┌─────────────┼─────────────┐      │
+              ▼             ▼             ▼      │
+          인식 성공      인식 실패      무입력    │
+              │             │          (타임아웃) │
+              │             ▼             │      │
+              │      [S1-3 인식 실패]     │      │
+              │             │             │      │
+              │      다시 넣기 ───────────┼──────┘
+              │      3회 실패 → 직원 호출 │
+              │                           ▼
+              ▼                    [S1 대기 복귀]
+      [S2 인식 완료] → S3 촬영 → S4 이름 → S5 확인 → S6 발급</pre>
+    <p class="note" style="border-left:4px solid var(--bad); padding-left:13px; background:#fdf0ee;">
+      🔴 <b>초안의 오류를 고친 것이다.</b> 이전 시안은 대기화면에 「쿠폰 투입」과
+      「화면 터치하고 시작하기」를 <b>동등한 두 진입점</b>으로 두어,
+      <b>터치로 들어오면 쿠폰 없이 발급까지 갈 수 있었다.</b>
+      이슈 1번의 A안(터치 유도)·B안(쿠폰 선투입)은 <b>양자택일지</b>인데 둘을 합쳐버린 데서 온 오류다.
+      → <b>터치는 「시작」일 뿐이고, 쿠폰 인식이 유일한 관문</b>으로 바로잡았다.
+    </p>
+    <p class="note">
+      <b>미확정</b> — 타임아웃 시간 · 재시도 허용 횟수(3회는 제안값) · <b>인식 실패 시 쿠폰 반환 여부</b>는
+      하드웨어 실사 후 확정한다. 쿠폰 인식기가 흡입식인지 삽입식인지에 따라 반환 자체가 불가능할 수 있다.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ 정리 ══════════ -->
+<section class="slide">
+  <div class="stage info">
+    <h2>화면 구성 정리</h2>
+    <table>
+      <tr><th style="width:92px">화면</th><th style="width:180px">명칭</th><th style="width:96px">구분</th>
+          <th style="width:96px">A/B</th><th>해소하는 이슈</th></tr>
+      <tr><td>S1</td><td>대기</td><td><span class="badge b-fix">개선</span></td><td>공통</td>
+          <td>이슈 1 · 이슈 2 · 이슈 5 후단</td></tr>
+      <tr style="background:#eef6fb"><td>S1-2</td><td>쿠폰 투입 대기</td>
+          <td><span class="badge b-new">신규</span></td><td>공통</td>
+          <td>🆕 <b>쿠폰 관문</b> — 쿠폰 없이 진행되는 경로 차단</td></tr>
+      <tr style="background:#eef6fb"><td>S1-3</td><td>쿠폰 인식 실패</td>
+          <td><span class="badge b-new">신규</span></td><td>공통</td>
+          <td>🆕 <b>예외처리</b> — 재시도 · 반복 실패 시 직원 호출</td></tr>
+      <tr><td>S2</td><td>쿠폰 인식</td><td><span class="badge b-fix">개선</span></td><td>공통</td>
+          <td>이슈 3 <span style="color:var(--warn)">(하드웨어 종속)</span></td></tr>
+      <tr style="background:#fdf0ee"><td><s>S3</s></td><td><s>퀴즈</s></td>
+          <td><span class="badge" style="background:var(--bad)">삭제</span></td><td>공통</td>
+          <td><b>화면 자체를 없앴다</b> — 개선점 2. <b>≒42초 회수</b> <span style="color:var(--bad)">(박물관 협의 필요)</span></td></tr>
+      <tr><td>S3</td><td>사진 촬영 — 누적</td><td><span class="badge b-fix">개선</span></td><td>공통</td>
+          <td>이슈 4 — 발견성 개선 + 🆕 <b>촬영본 누적</b></td></tr>
+      <tr><td>S4</td><td>이름 입력</td><td><span class="badge b-fix">개선</span></td><td>공통</td>
+          <td>이슈 5 전단 · 후단</td></tr>
+      <tr><td>S5</td><td>최종 확인 — 사진 선택</td><td><span class="badge b-new">신규</span></td><td>공통</td>
+          <td>이슈 4 — 🆕 <b>찍은 것 중 선택</b> · 소모품 낭비 방지</td></tr>
+      <tr><td>S6</td><td>발급 진행</td><td><span class="badge b-fix">개선</span></td><td>공통</td>
+          <td>개선점 1</td></tr>
+      <tr style="background:#f6f2fb"><td>S4.5</td><td>양식 선택/배정</td>
+          <td><span class="badge b-a">A안</span></td><td>A안만</td>
+          <td>양식 변경 요구 <span style="color:var(--muted)">(이슈 목록 외 · 추가 희망)</span></td></tr>
+      
+      
+    </table>
+    <p class="note">
+      <b>이슈 5건 + 개선점 2건이 전부 공통 화면에서 해소된다.</b> 🆕 <b>S1-2·S1-3은 쿠폰 관문·예외처리</b>(2026-08-12 보강). A안이 더하는 것은 양식 자유도뿐이고,
+      그 대가로 단계가 늘거나(S4.5-a) 최종 확인이 복잡해진다(S4.5-b).<br>
+      <b>퀴즈 제거로 세션이 ≒133초 → ≒91초</b>가 된다. A안의 단계 증가를 흡수할 여유도 여기서 나온다.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ 미확정 ══════════ -->
+<section class="slide">
+  <div class="stage info">
+    <h2>이 시안이 전제한 것 — 확정 아님</h2>
+    <table>
+      <tr><th style="width:280px">항목</th><th>상태</th></tr>
+      <tr><td>쿠폰 방향 무관 인식 (S1·S2)</td>
+          <td>🔴 <b>하드웨어 성능에 달렸다.</b> 이슈 원본도 <i>"기술적으로 가능하다면"</i> 단서 — 실사 확인</td></tr>
+      <tr><td>쿠폰 우선 투입 진입 (S1)</td>
+          <td>🔴 이슈 1-B도 <i>"기계가 기능적으로 가능하다면"</i> 단서 — 실사 확인</td></tr>
+      <tr><td>자동 진행 타이머 유무 (S3)</td>
+          <td>🔴 촬영본이 1회분이라 재촬영을 못 누르는 <b>원인 확정 불가</b> — 실사 확인</td></tr>
+      <tr style="background:#fdf0ee"><td>🔴 <b>퀴즈 제거에 대한 박물관 동의</b></td>
+          <td>🔴 <b>사용자 지시로 전면 제거했다.</b> 다만 현장 안내 패널에
+              <b>「1. 어린이국제운전면허증에 관련된 퀴즈를 맞혀주세요」가 인쇄</b>돼 있어,
+              제거하면 <b>패널을 다시 만들어야 하고</b> 3단계 안내가 2단계가 된다.
+              상품명도 「어린이 <b>국제운전면허증</b>」이라 <b>상품 정체성 판단</b>이 걸린다 —
+              <b>박물관 협의 필수</b></td></tr>
+      <tr><td>면허증 양식 A/B (S4.5)</td>
+          <td>🔴 <b>조규행 CTO 최종 합의 대기.</b> A안 성립 여부는 프린터가 임의 래스터 인쇄를
+              지원하는지에 달려 있어 <b>실사 전 확정 불가</b></td></tr>
+      <tr style="background:#eaf6f3"><td>🆕 <b>사진 누적 상한 · 초상 데이터 파기</b> (S3·S5)</td>
+          <td>🔴 <b>사진 누적·선택은 2026-08-12 추가된 신규 사양</b>이며 회의록에는 없다(요구의 뿌리는 이슈 4).
+              몇 장까지 누적할지는 <b>근거가 없어 「최대 4장」은 임시값</b>이고,
+              세션 동안 초상 N장을 보관하므로 <b>파기 방침은 기술이 아니라 정책 판단</b> —
+              <b>박물관·회사 확인 필요</b></td></tr>
+      <tr><td>박물관 컨셉(대리석·유럽풍) 적용</td>
+          <td>🟡 미팅에서 <b>포토부스 트랙</b> 논의로 나온 컨셉이다. 면허증에도 적용할지 별도 확인</td></tr>
+      <tr><td>색·서체·일러스트</td>
+          <td>🟡 현행 화면 참고한 <b>임시값</b>. 촬영본이 실내 조명이라 정확한 색 추출 불가 ·
+              박물관 브랜드 가이드 미확보</td></tr>
+    </table>
+    <p class="note" style="border-left:4px solid var(--bad); padding-left:13px; background:#fdf0ee;">
+      🔴 <b>화면 시안은 하드웨어 스펙 확보(§0단계) 이전 산출물이다.</b> 실사 결과에 따라
+      S1·S2·S3·S4.5가 바뀔 수 있다. <b>이 시안을 근거로 부품을 사거나 코드를 짜지 않는다.</b>
+    </p>
+  </div>
+</section>

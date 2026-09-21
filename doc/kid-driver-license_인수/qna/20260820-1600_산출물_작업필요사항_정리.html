@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>산출물(1~6) 작업 필요사항 정리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap">
+<style>
+  :root {
+    --ink: #1c2b3a;
+    --ink-soft: #3d4f61;
+    --paper: #f6f3ec;
+    --paper-raised: #fffdf8;
+    --line: #ddd6c4;
+    --line-soft: #e8e2d2;
+    --accent: #c6821f;
+    --accent-ink: #7a4f11;
+    --accent-bg: #f7e9d2;
+    --status-fix-bg: #f7e9d2;
+    --status-fix-ink: #8a5a15;
+    --status-fix-border: #dcb977;
+    --status-soften-bg: #e3e6f0;
+    --status-soften-ink: #3d4a7a;
+    --status-soften-border: #b7bedb;
+    --status-hold-bg: #ece8dc;
+    --status-hold-ink: #6b6250;
+    --status-hold-border: #d2c9ae;
+    --status-ok-bg: #e2ebe0;
+    --status-ok-ink: #4a6b45;
+    --status-ok-border: #bcd2b6;
+    --shadow: 0 1px 2px rgba(28,43,58,0.06), 0 4px 14px rgba(28,43,58,0.05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #eae4d6;
+      --ink-soft: #b9b0a0;
+      --paper: #1a1712;
+      --paper-raised: #221e17;
+      --line: #3a3427;
+      --line-soft: #2c2820;
+      --accent: #e0a34a;
+      --accent-ink: #f3cd93;
+      --accent-bg: #3a2c15;
+      --status-fix-bg: #3a2c15;
+      --status-fix-ink: #f0c17e;
+      --status-fix-border: #6b4f21;
+      --status-soften-bg: #232a40;
+      --status-soften-ink: #b6c0ea;
+      --status-soften-border: #3e4a70;
+      --status-hold-bg: #2a271e;
+      --status-hold-ink: #b3a98f;
+      --status-hold-border: #46402f;
+      --status-ok-bg: #202b1e;
+      --status-ok-ink: #a8c6a1;
+      --status-ok-border: #3c5238;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 18px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #eae4d6;
+    --ink-soft: #b9b0a0;
+    --paper: #1a1712;
+    --paper-raised: #221e17;
+    --line: #3a3427;
+    --line-soft: #2c2820;
+    --accent: #e0a34a;
+    --accent-ink: #f3cd93;
+    --accent-bg: #3a2c15;
+    --status-fix-bg: #3a2c15;
+    --status-fix-ink: #f0c17e;
+    --status-fix-border: #6b4f21;
+    --status-soften-bg: #232a40;
+    --status-soften-ink: #b6c0ea;
+    --status-soften-border: #3e4a70;
+    --status-hold-bg: #2a271e;
+    --status-hold-ink: #b3a98f;
+    --status-hold-border: #46402f;
+    --status-ok-bg: #202b1e;
+    --status-ok-ink: #a8c6a1;
+    --status-ok-border: #3c5238;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 18px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans KR", "Pretendard", -apple-system, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 56px 28px 100px;
+  }
+
+  /* ---------- Header ---------- */
+  .ref-banner {
+    max-width: 920px; margin: 0 auto 20px; padding: 12px 18px;
+    background: var(--status-soften-bg); border: 1px solid var(--status-soften-border);
+    border-radius: 4px; font-size: 0.88rem; color: var(--status-soften-ink);
+  }
+  .ref-banner b { font-family: "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+  .ref-banner code { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 3px; padding: 1px 5px; font-size: 0.85em; }
+  .doc-head {
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    box-shadow: var(--shadow);
+    padding: 28px 32px 24px;
+    margin-bottom: 36px;
+    position: relative;
+  }
+  .doc-head::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 6px;
+    background: var(--accent);
+    border-radius: 4px 0 0 4px;
+  }
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0 0 10px;
+  }
+  h1 {
+    font-size: 1.7rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 0 0 14px;
+    color: var(--ink);
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    border-top: 1px dashed var(--line);
+    padding-top: 14px;
+  }
+  .meta-row b { color: var(--ink); font-weight: 600; }
+
+  .purpose {
+    margin-top: 18px;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 3px;
+    padding: 14px 16px;
+  }
+  .purpose strong { color: var(--ink); }
+  .purpose code { font-size: 0.85em; }
+
+  /* ---------- Priority strip ---------- */
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 44px;
+  }
+  .strip a { text-decoration: none; color: inherit; }
+  .strip-card {
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    padding: 16px 14px;
+    height: 100%;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .strip-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .strip-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .pill {
+    display: inline-block;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+    margin-bottom: 10px;
+  }
+  .pill.fix { background: var(--status-fix-bg); color: var(--status-fix-ink); border-color: var(--status-fix-border); }
+  .pill.soften { background: var(--status-soften-bg); color: var(--status-soften-ink); border-color: var(--status-soften-border); }
+  .pill.hold { background: var(--status-hold-bg); color: var(--status-hold-ink); border-color: var(--status-hold-border); }
+  .pill.ok { background: var(--status-ok-bg); color: var(--status-ok-ink); border-color: var(--status-ok-border); }
+  .strip-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
+  .strip-desc { font-size: 0.8rem; color: var(--ink-soft); }
+
+  /* ---------- Section ---------- */
+  section { margin-bottom: 52px; scroll-margin-top: 24px; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+  .sec-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--accent-ink);
+  }
+  h2 { font-size: 1.28rem; font-weight: 800; margin: 0; text-wrap: balance; }
+  .sec-note {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+    margin: 14px 0 22px;
+    max-width: 66ch;
+  }
+
+  /* ---------- Item cards (§1) ---------- */
+  .item-card {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .item-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .item-idx {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--paper-raised);
+    background: var(--ink);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .item-loc {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+  .item-loc b { color: var(--ink); font-weight: 600; }
+  .item-problem {
+    font-size: 0.98rem;
+    font-weight: 600;
+    margin: 0 0 10px;
+    padding-left: 36px;
+  }
+  .item-problem em { color: var(--accent-ink); font-style: normal; font-weight: 700; background: var(--accent-bg); padding: 0 3px; border-radius: 2px; }
+  .item-reason {
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+    margin-left: 36px;
+    padding-left: 14px;
+    border-left: 2px solid var(--line-soft);
+  }
+  .item-fix {
+    margin-top: 8px;
+    font-size: 0.88rem;
+    color: var(--ink);
+  }
+  .item-fix::before { content: "→ "; color: var(--accent-ink); font-weight: 700; }
+
+  /* ---------- §2 restructure blocks ---------- */
+  .restructure {
+    border: 1px solid var(--status-soften-border);
+    background: var(--paper-raised);
+    border-radius: 4px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .restructure .item-loc { margin-bottom: 8px; }
+  .restructure h3 {
+    font-size: 0.98rem;
+    font-weight: 700;
+    margin: 0 0 8px;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .restructure p { font-size: 0.92rem; color: var(--ink-soft); margin: 0 0 8px; }
+  .restructure strong { color: var(--ink); }
+
+  /* ---------- §3 hold table ---------- */
+  blockquote.cto {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-bg);
+    margin: 0 0 20px;
+    padding: 14px 18px;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.92rem;
+    color: var(--ink);
+  }
+  .hold-note {
+    font-weight: 700;
+    background: var(--status-hold-bg);
+    color: var(--status-hold-ink);
+    border: 1px solid var(--status-hold-border);
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    margin-bottom: 18px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  thead th {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    text-align: left;
+    padding: 10px 16px;
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--line);
+  }
+  tbody td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.deliverable {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .table-wrap { overflow-x: auto; }
+
+  /* ---------- §4 checklist ---------- */
+  .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.94rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    padding: 12px 14px;
+  }
+  .checklist li::before {
+    content: "";
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--status-ok-border);
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  /* ---------- Order / footer ---------- */
+  .order-list { counter-reset: step; list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .order-list li {
+    counter-increment: step;
+    position: relative;
+    padding: 14px 18px 14px 54px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 0.94rem;
+  }
+  .order-list li::before {
+    content: counter(step);
+    position: absolute;
+    left: 16px; top: 50%;
+    transform: translateY(-50%);
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--accent-ink);
+    background: var(--accent-bg);
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .order-list b { color: var(--ink); }
+
+  footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+
+  code {
+    font-family: "IBM Plex Mono", monospace;
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 0.87em;
+    color: var(--ink);
+  }
+
+  @media (max-width: 640px) {
+    .strip { grid-template-columns: 1fr 1fr; }
+    .wrap { padding: 32px 16px 80px; }
+    .item-problem, .item-reason { padding-left: 0; margin-left: 0; border-left: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="ref-banner">
+    📎 <b>참조 문서</b> — 이 문서는 <code>team-deliverables/1~6</code> 산출물 자체의
+    사실관계 오류·과잉 확정 표현을 다룹니다. 2026-08-21 대표·CTO 방문 논의에 쓸 최종
+    문서는 <code>doc/handover/20260821_내부논의_작업블로커정리.html</code>이며, 주제가
+    다릅니다(이 문서 = 산출물 교정, 그 문서 = 작업 진행을 막는 블로커 종합). 최성훈
+    연구원에게 산출물 수정을 요청할 때만 이 문서를 참조하세요.
+  </div>
+
+  <div class="doc-head">
+    <p class="eyebrow">QNA · 2026-08-20 16:00</p>
+    <h1>산출물(1~6) 작업 필요사항 정리</h1>
+    <div class="meta-row">
+      <span><b>수신</b> 최성훈 연구원</span>
+      <span><b>범위</b> team-deliverables 1~6</span>
+      <span><b>근거</b> 전체 재검토 + 대조 검증</span>
+    </div>
+    <p class="purpose">
+      현재 산출물 1~6번은 하드웨어·일정·기술 스택·시나리오가 <strong>아직 확정되지 않은 상태</strong>에서
+      작성되었습니다. 확정 없이 진행된 문서이므로 이후 어느 항목이 어떻게 정해지느냐에 따라 작업 방향이
+      언제든 달라질 수 있습니다. 이 문서는 "무엇을 협의해야 하는가"(<code>20260820-1400_필요회의내용정리.md</code>)가
+      아니라, <strong>산출물 자체에서 지금 바로 손볼 수 있는 것과 외부 확정을 기다려야 하는 것을 구분</strong>하기
+      위한 자료입니다.
+    </p>
+  </div>
+
+  <nav class="strip">
+    <a href="#s1"><div class="strip-card">
+      <div class="strip-num">§1</div>
+      <span class="pill fix">즉시 정정</span>
+      <div class="strip-title">사실관계 오류 4건</div>
+      <div class="strip-desc">확정 여부와 무관 · 최우선</div>
+    </div></a>
+    <a href="#s2"><div class="strip-card">
+      <div class="strip-num">§2</div>
+      <span class="pill soften">표현 완화</span>
+      <div class="strip-title">확정 범위 과잉 2건</div>
+      <div class="strip-desc">산출물 5·6 · 우선순위 상</div>
+    </div></a>
+    <a href="#s3"><div class="strip-card">
+      <div class="strip-num">§3</div>
+      <span class="pill hold">보류</span>
+      <div class="strip-title">쿠폰 전제 전체</div>
+      <div class="strip-desc">CTO 결론 대기</div>
+    </div></a>
+    <a href="#s4"><div class="strip-card">
+      <div class="strip-num">§4</div>
+      <span class="pill ok">그대로 둠</span>
+      <div class="strip-title">기존 미확정 5건</div>
+      <div class="strip-desc">이미 잘 표시됨 · 참고용</div>
+    </div></a>
+  </nav>
+
+  <section id="s1">
+    <div class="sec-head">
+      <span class="sec-num">§1</span>
+      <h2>지금 바로 정정 가능 — 외부 확정과 무관</h2>
+    </div>
+    <p class="sec-note">
+      작성자가 스스로 판단할 수 있는 사실관계 오류입니다. 하드웨어·일정이 무엇으로 결론 나든
+      아래는 고쳐야 합니다.
+    </p>
+
+    <div class="item-card">
+      <div class="item-head">
+        <span class="item-idx">1</span>
+        <span class="item-loc"><b>1_산업서비스분석보고서.md</b> §7-3(131번 줄)<br><b>5_서비스컨셉기능정의서.md</b> §1 Fit 검증(41번 줄)</span>
+      </div>
+      <p class="item-problem">"단계적 전환"을 <em>"합의된 바 있다"</em>고 서술</p>
+      <p class="item-reason">
+        <code>00_MASTER_PLAN.md</code> §5가 "플로우랩 수락 발화는 원문에 없다. 「합의」로 적지 말 것"이라고
+        명시적으로 금지한 표현입니다. STT 원문(138번 줄 부근)을 직접 대조한 결과도 박물관 측의
+        <b>일방적 요구 발화</b>만 있고 플로우랩의 수락 발화는 없습니다.
+      </p>
+      <p class="item-fix">"박물관 측 요구이며 플로우랩의 명시적 수락 발화는 원문에 없음"으로 정정</p>
+    </div>
+
+    <div class="item-card">
+      <div class="item-head">
+        <span class="item-idx">2</span>
+        <span class="item-loc"><b>1_산업서비스분석보고서.md</b> §4 SWOT Threats(74번 줄), §7-3(131번 줄)</span>
+      </div>
+      <p class="item-problem">미팅록 <em>23:43~24:39</em>를 "성수기 설치 압박과 테스트 기간 확보 간의 긴장"(면허발급기 이슈)의 근거로 인용</p>
+      <p class="item-reason">
+        STT 원문 직접 대조 결과, 해당 구간은 <b>포토부스(사진 촬영 부스) 설치 일정</b> 논의입니다
+        ("8월이 성수기니 포토부스 8월에 설치했으면"). 면허발급기와는 다른 제품의 발화를 잘못
+        귀속시킨 것 — README §0가 경고하는 "두 트랙 혼입"에 해당합니다.
+      </p>
+      <p class="item-fix">해당 근거를 삭제하거나, 면허발급기 관련 실제 발화 구간을 다시 찾아 대체</p>
+    </div>
+
+    <div class="item-card">
+      <div class="item-head">
+        <span class="item-idx">3</span>
+        <span class="item-loc"><b>2_린캔버스.md</b> §9 Unfair Advantage(143번 줄)</span>
+      </div>
+      <p class="item-problem"><em>"133초 프레임 단위로"</em> 분석했다는 표현이 전수분석처럼 읽힘</p>
+      <p class="item-reason">
+        원본은 2초 간격 67프레임 <b>샘플링</b> 후 경계 구간만 재추출하는 방식이었습니다.
+      </p>
+      <p class="item-fix">"2초 간격 샘플링 기반 분석"으로 정정</p>
+    </div>
+
+    <div class="item-card">
+      <div class="item-head">
+        <span class="item-idx">4</span>
+        <span class="item-loc"><b>4_시장경쟁사분석.md</b> 비교표(123~124번 줄)</span>
+      </div>
+      <p class="item-problem"><em>"iDP SMART-52S 확정"</em> 서술 자체는 원본과 일치하나, 범위 설명 없이 "확정"만 적혀 오인 소지</p>
+      <p class="item-reason">
+        <code>00_MASTER_PLAN.md</code>는 "하드웨어 스펙 미확보가 최상위 블로커"라고 명시합니다 —
+        카드프린터 <b>한 부품</b>만 확정이고 리더기·모니터·본체PC 등은 여전히 미확정입니다.
+      </p>
+      <p class="item-fix">확정 범위를 각주로 명시 권장</p>
+    </div>
+  </section>
+
+  <section id="s2">
+    <div class="sec-head">
+      <span class="sec-num">§2</span>
+      <h2>산출물 5·6 — 확정 범위를 벗어난 서술</h2>
+    </div>
+    <p class="sec-note">
+      작업 관점에서 가장 중요한 항목입니다. 오타 수준이 아니라 <strong>"미확정을 확정처럼 쓴"</strong> 구조적
+      문제라 실사·CTO 확인 결과가 나오면 다시 손대야 합니다. 지금 시점에는 "확정"이라는 단정적 표현을
+      조건부 표현으로 낮추는 것만으로 충분합니다.
+    </p>
+
+    <div class="restructure">
+      <span class="item-loc">5_서비스컨셉기능정의서.md — 핵심 기능 #1(84번 줄)</span>
+      <h3>"규격화 부품 기반 하드웨어 재설계"</h3>
+      <p>
+        현재 <strong>"확정"·"최우선"</strong>으로 표기돼 있습니다. Fit 검증 표(38번 줄)는 근거를 카드프린터
+        SDK 호환 검증 하나로만 좁혀 적었지만, 같은 문서의 Value Map(30번 줄)·Use Case 3(130~134번 줄)에는
+        모니터·PC·카드리더·카메라 등 다른 부품도 함께 "개별 벤더 공급 전환" 대상으로 포함돼 있습니다.
+        즉 <strong>근거 자체가 부실한 건 아니고, "확정"이라는 단정 표현의 적용 범위가 넓다는 것</strong>이
+        문제입니다. 예비 장비 실물 조사조차 끝나지 않은 상태에서 부품 전체의 재설계를 확정 취급하는 것은
+        <code>00_MASTER_PLAN.md</code>가 최상위 블로커로 못박은 사항과 충돌합니다.
+      </p>
+      <p class="item-fix">"카드프린터 기종은 확정, 그 외 부품은 실사 후 확정" 식으로 항목을 쪼개거나, 최소한 확정 범위를 명시하는 각주를 추가</p>
+    </div>
+
+    <div class="restructure">
+      <span class="item-loc">6_개발로드맵PRD.md — MoSCoW "Must have", Epic 3 Story 3-1(158~159번 줄)</span>
+      <h3>iDP SMART-52S 고장 시 단품 교체 스토리</h3>
+      <p>
+        위 산출물5의 확정 표현을 그대로 승계해 특정 모델 고장 시 단품 교체를 구체 스토리로
+        서술했습니다. 산출물5가 고쳐지면 따라서 고쳐지는 <strong>종속 관계</strong>입니다.
+      </p>
+      <p class="item-fix">산출물5를 먼저 고치고 산출물6에 반영하는 순서를 권장</p>
+    </div>
+  </section>
+
+  <section id="s3">
+    <div class="sec-head">
+      <span class="sec-num">§3</span>
+      <h2>쿠폰 전제 전체 — CTO 8/20 피드백으로 재검토 대상</h2>
+    </div>
+    <p class="sec-note">
+      산출물 2·5·6은 모두 "쿠폰 인식이 유일한 관문"이라는 2026-08-12 시나리오 문서의 전제 위에서
+      작성됐습니다(작성일 2026-08-19이므로 그 시점 기준으로는 최신 근거를 따른 것이라 오류는 아닙니다).
+      그런데 CTO가 2026-08-20에 그 전제 자체를 재검토하라고 피드백을 줬습니다.
+    </p>
+
+    <blockquote class="cto">
+      현재는 무료 운영이기 때문에 별도로 쿠폰을 투입하는 행위가 불필요할 것으로 예상됨.
+      다만 중복 발급 제재 방법(예: 영수증 일련번호 입력)은 정립 필요.
+      <br><span style="font-size:0.8rem; opacity:0.75;">— doc/source/decisions/20260820_조규행CTO_시나리오피드백.md</span>
+    </blockquote>
+
+    <p class="hold-note">
+      이건 이미 작성된 산출물의 "오류"가 아니라, 다음 결론이 나오는 대로 대대적으로 다시 써야 하는
+      영역입니다. 결론이 나오기 전까지 당장 고칠 필요는 없지만, 결론이 나오면 아래 목록을 그대로
+      체크리스트로 쓰면 됩니다.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:22%">산출물</th><th>쿠폰 전제가 들어간 위치</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="deliverable">2_린캔버스.md</td>
+            <td>Cost Structure(쿠폰 인식기 하드웨어 비용), §10 핵심가설 "쿠폰 방향 무관 인식"</td>
+          </tr>
+          <tr>
+            <td class="deliverable">5_서비스컨셉<br>기능정의서.md</td>
+            <td>VPC Pain Reliever B, 핵심기능 #2("쿠폰 관문 강제"), Use Case 1·2 전체</td>
+          </tr>
+          <tr>
+            <td class="deliverable">6_개발로드맵<br>PRD.md</td>
+            <td>Epic 1·2, KPI("쿠폰 인식 실패 3회 초과 시 직원 호출"), §1-3 Risks 목록
+              <span style="color:var(--accent-ink); font-weight:600;">(쿠폰 투입 필요성 자체가 리스크로 빠져 있음 — 추가 필요)</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="s4">
+    <div class="sec-head">
+      <span class="sec-num">§4</span>
+      <h2>그 외 미확정 상태로 남겨둔 항목</h2>
+    </div>
+    <p class="sec-note">
+      아래는 산출물 안에서 이미 "미확정"으로 성실하게 표시돼 있어 <strong>지금 손댈 필요가 없습니다.</strong>
+      실사·박물관 협의 결과가 나오는 대로 갱신하면 됩니다(상세 아젠다는
+      <code>20260820-1400_필요회의내용정리.md</code> 참고 — 단 그 문서의 §2-1 쿠폰 관련 서술은
+      §3처럼 CTO 8/20 피드백 반영이 필요합니다).
+    </p>
+    <ul class="checklist">
+      <li>A안(양식 변경)/B안(고정 양식) 최종 선택 — 프린터 임의 래스터 인쇄 지원 여부에 달림</li>
+      <li>언어 지원 개수·키보드 디자인 상세</li>
+      <li>사진 촬영 누적 상한(현재 "최대 4장"은 임시값)·초상 데이터 파기 정책</li>
+      <li>면허증 전체 인쇄 시 배경 품질(300dpi 검증) — CTO 8/20 피드백으로 새로 추가된 항목</li>
+    </ul>
+
+    <div class="restructure" style="margin-top:14px; border-color:var(--status-fix-border);">
+      <span class="item-loc">이슈 4("사진 선택 불가")의 실제 원인 — 260812_현행화면분석_프레임단위.md</span>
+      <h3>가설을 확정처럼 쓰지 말 것</h3>
+      <p>
+        해당 문서는 "재촬영·선택 버튼이 화면에 이미 있으니 기능 부재가 아니라 발견성 문제"라는
+        가설을 제시했지만, 이 가설은 <strong>성인 1인이 1회 정상 완주한 촬영본</strong> 하나만
+        보고 낸 것이고 문서 스스로도 "실패 케이스가 찍히지 않았다·자동 진행 여부는 영상만으로
+        확정할 수 없다·실사에서 반드시 재확인한다"고 못박아뒀습니다. <strong>버튼이 화면에
+        보인다고 해서 실제로 그 동작이 정상 수행된다는 보장은 없습니다</strong>(터치 반응이
+        없거나, 자동 진행 타이머 때문에 누를 틈이 없거나, 실제로는 다른 경로로 넘어가는 등) —
+        즉 "발견성 문제"와 "기능이 이름값대로 동작하지 않는 문제"는 실사 전까지 구분할 수
+        없습니다. → <code>3_고객리서치패키지.md</code>가 이슈사항 원본 문구를 그대로 쓴 것은
+        <strong>오류가 아니라 오히려 안전한 서술</strong>이었습니다.
+      </p>
+      <p class="item-fix">"발견성 문제로 확정" 방향으로 정정하지 말 것 — 실사 결과가 나오기 전까지는 원인 불명 상태 그대로 두는 편이 맞음</p>
+    </div>
+  </section>
+
+  <section id="order">
+    <div class="sec-head">
+      <span class="sec-num">▸</span>
+      <h2>작업 순서 제안</h2>
+    </div>
+    <ol class="order-list">
+      <li><b>§1(사실관계 오류 4건)</b>은 확정 여부와 무관하게 지금 바로 고칠 수 있다 — 먼저 처리</li>
+      <li><b>§2(산출물5·6 확정 범위 과잉)</b>는 "확정 → 조건부"로 표현만 낮추는 최소 수정을 먼저 하고, 실사 결과가 나오면 다시 채운다</li>
+      <li><b>§3(쿠폰 전제)</b>은 지금 고치지 말고 CTO·박물관 결론을 기다린다 — 결론 나기 전에 손대면 다시 뒤집힐 수 있다</li>
+      <li><b>§4</b>는 그대로 둔다</li>
+    </ol>
+  </section>
+
+  <footer>
+    doc/qna/20260820-1600_산출물_작업필요사항_정리.md · 어린이 운전면허발급기 프로젝트
+  </footer>
+
+</div>
+</body>
+</html>
