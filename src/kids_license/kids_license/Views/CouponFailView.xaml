@@ -9,10 +9,11 @@
     <Grid>
         <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/m02-1_coupon-error.gif" Stretch="Uniform"/>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,300,0,0">
             <!-- "처음으로" 버튼 (08_Figma원본분석.md §3-3, §6-13: 346x194, padding 60/40/72/40,
-                 아이콘-텍스트 간격 16, radius 40, 그림자 없음) -->
-            <Button Command="{Binding GoHomeCommand}" Margin="0,0,40,0">
+                 아이콘-텍스트 간격 16, radius 40, 그림자 없음. 화면 내 절대좌표: x=120,
+                 y=838.72, 바닥에서 105.28px — core-7b 2026-09-22 재확인) -->
+            <Button Command="{Binding GoHomeCommand}"
+                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="120,0,0,105.28">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="HomeBorder" Background="#FFED98" CornerRadius="40" Padding="60,40,72,40">
@@ -40,8 +41,10 @@
             </Button>
 
             <!-- "다시 넣기" 버튼 (08_Figma원본분석.md §3-3, §6-13: 430x171, padding 70/52/90/52,
-                 아이콘-텍스트 간격 24, radius 40, 그림자 없음) -->
-            <Button Command="{Binding RetryCommand}">
+                 아이콘-텍스트 간격 24, radius 40, 그림자 없음. 화면 내 절대좌표: x=1382,
+                 y=803.72, 바닥에서 105.28px — core-7b 2026-09-22 재확인) -->
+            <Button Command="{Binding RetryCommand}"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,108,105.28">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="RetryBorder" Background="#FFDB32" CornerRadius="40" Padding="70,52,90,52">
@@ -65,6 +68,5 @@
                     </ControlTemplate>
                 </Button.Template>
             </Button>
-        </StackPanel>
     </Grid>
 </UserControl>
