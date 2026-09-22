@@ -1,32 +1,41 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using kids_license.Models;
+using kids_license.Services;
 
 namespace kids_license.ViewModels;
 
 /// <summary>
-/// 정상 발급 플로우(B안 기준)의 상태 전이만 담당.
-/// 예외 플로우(쿠폰 인식 실패 등)는 하드웨어 인터페이스 연동 시 추가.
+/// 상태(KioskState)에 따라 현재 화면 ViewModel(CurrentPageViewModel)을 만들어 갈아끼운다.
+/// 아직 화면(View)이 없는 상태로 전이되면 CurrentPageViewModel이 KioskState 자체가 되고,
+/// MainWindow.xaml의 fallback DataTemplate이 "미구현" placeholder를 보여준다.
 /// </summary>
 public partial class MainViewModel : ObservableObject
 {
-    private static readonly Dictionary<KioskState, KioskState> NormalFlow = new()
-    {
-        [KioskState.Waiting] = KioskState.CouponInsert,
-        [KioskState.CouponInsert] = KioskState.CouponAccepted,
-        [KioskState.CouponAccepted] = KioskState.PhotoCapture,
-        [KioskState.PhotoCapture] = KioskState.NameInput,
-        [KioskState.NameInput] = KioskState.PhotoSelect,
-        [KioskState.PhotoSelect] = KioskState.Issuing,
-        [KioskState.Issuing] = KioskState.Waiting,
-    };
+    private readonly ICouponAcceptorService _couponAcceptor = new MockCouponAcceptorService();
 
     [ObservableProperty]
     private KioskState currentState = KioskState.Waiting;
 
-    [RelayCommand]
-    private void Next()
+    [ObservableProperty]
+    private object currentPageViewModel;
+
+    public MainViewModel()
     {
-        CurrentState = NormalFlow[CurrentState];
+        currentPageViewModel = CreatePageViewModel(CurrentState);
     }
+
+    partial void OnCurrentStateChanged(KioskState value)
+    {
+        CurrentPageViewModel = CreatePageViewModel(value);
+    }
+
+    private object CreatePageViewModel(KioskState state) => state switch
+    {
+        KioskState.Waiting => new WaitingViewModel(() => CurrentState = KioskState.CouponInsert),
+        KioskState.CouponInsert => new CouponInsertViewModel(
+            _couponAcceptor,
+            onAccepted: () => CurrentState = KioskState.CouponAccepted,
+            onRejected: () => CurrentState = KioskState.CouponFail),
+        _ => state,
+    };
 }

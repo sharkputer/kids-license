@@ -22,11 +22,5 @@ namespace kids_license
             InitializeComponent();
             DataContext = new MainViewModel();
         }
-
-        // GIF PoC 검증용 임시 로그 — GIF가 클릭 이벤트를 가로채지 않는지 확인하는 목적.
-        private void StartButton_Click(object sender, RoutedEventArgs e)
-        {
-            System.Diagnostics.Debug.WriteLine($"[GIF PoC] START 버튼 클릭됨 (시각: {DateTime.Now:HH:mm:ss.fff})");
-        }
     }
 }

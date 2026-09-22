@@ -13,11 +13,12 @@
     <PackageReference Include="XamlAnimatedGif" Version="2.3.2" />
   </ItemGroup>
 
-  <!-- Waiting 화면 배경 GIF. 리소스 파일은 임시/PoC 코드라도 실제 소스 위치(git 추적 대상)에
-       복사해서 관리한다 — doc/origin/은 git에서 제외돼 있어 clone 시 파일이 없으면 실행이 안 됨
-       (2026-09-22 정책 확정, 02_이미지에셋_포맷방침.md 참고). 원본은 doc/origin에 그대로 둠. -->
+  <!-- 화면 배경 GIF 전체(와일드카드 — 화면 추가될 때마다 csproj 안 건드려도 됨). 리소스 파일은
+       임시/PoC 코드라도 실제 소스 위치(git 추적 대상)에 복사해서 관리한다 — doc/origin/은
+       git에서 제외돼 있어 clone 시 파일이 없으면 실행이 안 됨(2026-09-22 정책 확정,
+       02_이미지에셋_포맷방침.md 참고). 원본은 doc/origin에 그대로 둠. -->
   <ItemGroup>
-    <Content Include="Assets\m01_intro.gif" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\*.gif" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Pretendard Black — Figma "최종본" START 버튼 텍스트용 (doc/분석정리/08_Figma원본분석.md §6-10/§6-13 확정값).
