@@ -4,16 +4,30 @@ using kids_license.Services;
 
 namespace kids_license.ViewModels;
 
-public partial class CouponInsertViewModel : ObservableObject
+public partial class CouponInsertViewModel : ObservableObject, IDisposable
 {
     private readonly ICouponAcceptorService _couponAcceptor;
+    private readonly EventHandler _acceptedHandler;
+    private readonly EventHandler _rejectedHandler;
 
     public CouponInsertViewModel(ICouponAcceptorService couponAcceptor, Action onAccepted, Action onRejected)
     {
         _couponAcceptor = couponAcceptor;
-        _couponAcceptor.CouponAccepted += (_, _) => onAccepted();
-        _couponAcceptor.CouponRejected += (_, _) => onRejected();
+        _acceptedHandler = (_, _) => onAccepted();
+        _rejectedHandler = (_, _) => onRejected();
+        _couponAcceptor.CouponAccepted += _acceptedHandler;
+        _couponAcceptor.CouponRejected += _rejectedHandler;
         _couponAcceptor.StartListening();
+    }
+
+    // 화면을 벗어날 때(MainViewModel이 다음 상태로 전이하며 이 ViewModel을 버릴 때) 반드시 호출.
+    // _couponAcceptor는 MainViewModel이 계속 들고 있는 공유 인스턴스라, 해제 안 하면
+    // CouponFail→다시 넣기→CouponInsert 재진입마다 핸들러가 계속 쌓인다.
+    public void Dispose()
+    {
+        _couponAcceptor.CouponAccepted -= _acceptedHandler;
+        _couponAcceptor.CouponRejected -= _rejectedHandler;
+        _couponAcceptor.StopListening();
     }
 
     // 실제 하드웨어 연동 전까지 키보드(Enter/Esc)로 인식 성공/실패를 흉내내기 위한 테스트용 커맨드.

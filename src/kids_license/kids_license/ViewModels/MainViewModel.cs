@@ -26,6 +26,9 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnCurrentStateChanged(KioskState value)
     {
+        // 화면을 벗어나며 버리는 이전 ViewModel이 이벤트 구독 등을 갖고 있으면 여기서 해제한다
+        // (CouponInsertViewModel 참고) — 화면 재진입마다 핸들러가 쌓이는 걸 막기 위함.
+        if (CurrentPageViewModel is IDisposable disposable) disposable.Dispose();
         CurrentPageViewModel = CreatePageViewModel(value);
     }
 
