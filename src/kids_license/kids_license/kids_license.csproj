@@ -18,4 +18,10 @@
     <Content Include="..\..\..\doc\origin\naver_works\디자인\gif+cta\m01_intro.gif" Link="Assets\test_m01_intro.gif" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Pretendard Black — Figma "최종본" START 버튼 텍스트용 (doc/분석정리/08_Figma원본분석.md §6-10/§6-13 확정값).
+       오픈소스(SIL OFL), https://github.com/orioncactus/pretendard v1.3.9 공식 릴리스에서 받음. -->
+  <ItemGroup>
+    <Content Include="Assets\Fonts\Pretendard-Black.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
