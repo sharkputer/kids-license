@@ -1,0 +1,21 @@
+<UserControl x:Class="kids_license.Views.PhotoCaptureView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:kids_license.ViewModels"
+             xmlns:local="clr-namespace:kids_license.Views"
+             mc:Ignorable="d"
+             Width="1920" Height="1080">
+    <UserControl.Resources>
+        <!-- KioskState.PhotoCapture 내부의 준비/촬영 하위 단계 -> View 매핑.
+             MainWindow.xaml의 최상위 상태->화면 매핑과 같은 패턴을 한 단계 안에서 재사용. -->
+        <DataTemplate DataType="{x:Type vm:PhotoReadyViewModel}">
+            <local:PhotoReadyView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PhotoShootViewModel}">
+            <local:PhotoShootView/>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ContentControl Content="{Binding CurrentPhaseViewModel}"/>
+</UserControl>

@@ -12,6 +12,7 @@ namespace kids_license.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly ICouponAcceptorService _couponAcceptor = new MockCouponAcceptorService();
+    private readonly ICameraService _camera = new MockCameraService();
 
     [ObservableProperty]
     private KioskState currentState = KioskState.Waiting;
@@ -44,6 +45,10 @@ public partial class MainViewModel : ObservableObject
             onRetry: () => CurrentState = KioskState.CouponInsert),
         KioskState.CouponAccepted => new CouponAcceptedViewModel(
             onAutoAdvance: () => CurrentState = KioskState.PhotoCapture),
+        KioskState.PhotoCapture => new PhotoCaptureViewModel(
+            _camera,
+            onNameInput: () => CurrentState = KioskState.NameInput,
+            onGoHome: () => CurrentState = KioskState.Waiting),
         _ => state,
     };
 }
