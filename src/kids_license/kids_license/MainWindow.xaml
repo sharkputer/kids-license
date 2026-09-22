@@ -19,6 +19,9 @@
         <DataTemplate DataType="{x:Type vm:CouponInsertViewModel}">
             <views:CouponInsertView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CouponFailViewModel}">
+            <views:CouponFailView/>
+        </DataTemplate>
         <!-- 아직 화면(View)을 안 만든 상태로 전이되면 CurrentPageViewModel이 KioskState 값
              그대로 떨어진다 — 크래시 대신 "미구현" placeholder로 확인 가능하게. -->
         <DataTemplate DataType="{x:Type models:KioskState}">

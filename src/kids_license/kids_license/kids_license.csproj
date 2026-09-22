@@ -21,10 +21,13 @@
     <Content Include="Assets\*.gif" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- Pretendard Black — Figma "최종본" START 버튼 텍스트용 (doc/분석정리/08_Figma원본분석.md §6-10/§6-13 확정값).
-       오픈소스(SIL OFL), https://github.com/orioncactus/pretendard v1.3.9 공식 릴리스에서 받음. -->
+  <!-- 폰트 전체(와일드카드). Pretendard Black은 START 버튼 텍스트용(08_Figma원본분석.md §6-10/§6-13,
+       오픈소스 SIL OFL, https://github.com/orioncactus/pretendard v1.3.9 공식 릴리스).
+       Noto Sans KR(가변 폰트, Windows 시스템에 설치돼 있던 것을 그대로 복사 — 구글 Noto 프로젝트
+       배포판, SIL OFL이라 재배포 자유로움)은 08번 문서 §3-2 기준 한글 본문 전체에 쓰는 폰트.
+       배포 대상 키오스크 PC에 시스템 설치를 기대하지 않고 프로젝트에 파일로 포함시킴. -->
   <ItemGroup>
-    <Content Include="Assets\Fonts\Pretendard-Black.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Fonts\*.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

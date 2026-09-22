@@ -39,6 +39,9 @@ public partial class MainViewModel : ObservableObject
             _couponAcceptor,
             onAccepted: () => CurrentState = KioskState.CouponAccepted,
             onRejected: () => CurrentState = KioskState.CouponFail),
+        KioskState.CouponFail => new CouponFailViewModel(
+            onGoHome: () => CurrentState = KioskState.Waiting,
+            onRetry: () => CurrentState = KioskState.CouponInsert),
         _ => state,
     };
 }
