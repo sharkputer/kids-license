@@ -14,10 +14,8 @@
          — 마일스톤3의 다른 화면에도 이 패턴(Viewbox + 1920x1080 고정 콘텐츠)을 그대로 재사용. -->
     <Viewbox Stretch="Uniform">
     <Grid Width="1920" Height="1080">
-        <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/test_m01_intro.gif" Stretch="Uniform"/>
+        <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/m01_intro.gif" Stretch="Uniform"/>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock Text="{Binding CurrentState}" FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,16" Background="White"/>
-
             <!-- Figma "최종본" m01_intro START 버튼 실측값 그대로 구현
                  (doc/분석정리/08_Figma원본분석.md §6-13: 553x194, radius 40, padding 140/88/52/52,
                  아이콘 간격 40, DropShadow blur24 offset(1,1) #6E5515 17%, 텍스트 Pretendard Black
