@@ -54,11 +54,18 @@
                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1200,476,0,0"
                Width="192" Height="256" Stretch="UniformToFill"/>
 
-        <!-- 카드 이름 [1416,480] — 배경 GIF에 "OOO" placeholder가 박혀 있어 흰 배경으로 덮고 쓴다 -->
-        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1416,478,0,0"
-                Background="White" Padding="0,2,8,2">
+        <!-- 카드 이름 [1416,480,54,31] — 배경 GIF에 "OOO" placeholder가 박혀 있어 덮고 쓴다.
+             배경색은 순백(#FFFFFF)이 아니라 GIF 프레임에서 그 자리 픽셀을 직접 찍은 #FCFCFC
+             (2026-10-01 ffmpeg 추출 + 픽셀 샘플링). 흰색으로 칠했더니 카드 바탕과 미세하게
+             달라 네모가 떠 보였다.
+             크기: "OOO" 글리프 실측 bbox가 x 1417~1468(폭 52)이라 MinWidth 54면 다 덮고,
+             이름이 더 길면 그만큼만 늘어난다. 높이 31은 Figma의 글줄 상자 — 바로 아래
+             "발급번호"가 y=519부터라 침범하지 않는다. -->
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1416,480,0,0"
+                Background="#FCFCFC" MinWidth="54" Height="31">
             <TextBlock Text="{Binding Name}" FontFamily="{StaticResource CardFont}"
-                       FontWeight="Bold" FontSize="24" Foreground="#000000" MinWidth="60"/>
+                       FontWeight="Bold" FontSize="24" Foreground="#000000"
+                       VerticalAlignment="Center"/>
         </Border>
 
         <!-- 뒤로가기 [121,823,404,147] — 이 화면엔 Figma에 뒤로가기가 있다 -->
@@ -130,28 +137,7 @@
         </Button>
 
         <!-- 홈 버튼 [1706,82,124,124] -->
-        <Button Command="{Binding GoHomeCommand}"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1706,82,0,0"
-                Width="124" Height="124">
-            <Button.Template>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="HomeBorder" Background="#FFED98" CornerRadius="20">
-                        <Viewbox Width="56" Height="56">
-                            <Canvas Width="43" Height="43.52">
-                                <Path Stroke="#1B1B19" StrokeThickness="4" StrokeLineJoin="Round"
-                                      Data="M41 37.1867V22.5985C41 21.423 40.7609 20.2597 40.2971 19.1796C39.8334 18.0994 39.1548 17.1248 38.3025 16.3152L24.4857 3.19167C23.6803 2.42659 22.6119 2 21.5011 2C20.3903 2 19.3218 2.42659 18.5165 3.19167L4.6975 16.3152C3.84525 17.1248 3.16661 18.0994 2.70288 19.1796C2.23914 20.2597 2 21.423 2 22.5985V37.1867C2 38.3359 2.45655 39.4381 3.2692 40.2508C4.08186 41.0635 5.18406 41.52 6.33333 41.52H36.6667C37.8159 41.52 38.9181 41.0635 39.7308 40.2508C40.5435 39.4381 41 38.3359 41 37.1867Z"/>
-                                <Path Stroke="#1B1B19" StrokeThickness="4" StrokeLineJoin="Round"
-                                      Data="M15 28.52C15 27.3707 15.4565 26.2685 16.2692 25.4559C17.0819 24.6432 18.1841 24.1867 19.3333 24.1867H23.6667C24.8159 24.1867 25.9181 24.6432 26.7308 25.4559C27.5435 26.2685 28 27.3707 28 28.52V41.52H15V28.52Z"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="HomeBorder" Property="Background" Value="#D4BB46"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Button.Template>
-        </Button>
+        <Button Command="{Binding GoHomeCommand}" Style="{StaticResource HomeIconButtonStyle}"
+                Margin="1706,82,0,0"/>
     </Grid>
 </UserControl>

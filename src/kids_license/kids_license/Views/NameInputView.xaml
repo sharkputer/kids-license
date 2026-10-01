@@ -174,28 +174,7 @@
         </Button>
 
         <!-- 홈 버튼 [1706,82,124,124] — PhotoCapture와 동일 -->
-        <Button Command="{Binding GoHomeCommand}"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1706,82,0,0"
-                Width="124" Height="124">
-            <Button.Template>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="HomeBorder" Background="#FFED98" CornerRadius="20">
-                        <Viewbox Width="56" Height="56">
-                            <Canvas Width="43" Height="43.52">
-                                <Path Stroke="#1B1B19" StrokeThickness="4" StrokeLineJoin="Round"
-                                      Data="M41 37.1867V22.5985C41 21.423 40.7609 20.2597 40.2971 19.1796C39.8334 18.0994 39.1548 17.1248 38.3025 16.3152L24.4857 3.19167C23.6803 2.42659 22.6119 2 21.5011 2C20.3903 2 19.3218 2.42659 18.5165 3.19167L4.6975 16.3152C3.84525 17.1248 3.16661 18.0994 2.70288 19.1796C2.23914 20.2597 2 21.423 2 22.5985V37.1867C2 38.3359 2.45655 39.4381 3.2692 40.2508C4.08186 41.0635 5.18406 41.52 6.33333 41.52H36.6667C37.8159 41.52 38.9181 41.0635 39.7308 40.2508C40.5435 39.4381 41 38.3359 41 37.1867Z"/>
-                                <Path Stroke="#1B1B19" StrokeThickness="4" StrokeLineJoin="Round"
-                                      Data="M15 28.52C15 27.3707 15.4565 26.2685 16.2692 25.4559C17.0819 24.6432 18.1841 24.1867 19.3333 24.1867H23.6667C24.8159 24.1867 25.9181 24.6432 26.7308 25.4559C27.5435 26.2685 28 27.3707 28 28.52V41.52H15V28.52Z"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="HomeBorder" Property="Background" Value="#D4BB46"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Button.Template>
-        </Button>
+        <Button Command="{Binding GoHomeCommand}" Style="{StaticResource HomeIconButtonStyle}"
+                Margin="1706,82,0,0"/>
     </Grid>
 </UserControl>

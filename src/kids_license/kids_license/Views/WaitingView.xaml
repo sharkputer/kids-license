@@ -8,13 +8,16 @@
              Width="1920" Height="1080">
     <Grid>
         <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/m01_intro.gif" Stretch="Uniform"/>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
             <!-- Figma "최종본" m01_intro START 버튼 실측값 그대로 구현
                  (doc/분석정리/08_Figma원본분석.md §6-13: 553x194, radius 40, padding 140/88/52/52,
                  아이콘 간격 40, DropShadow blur24 offset(1,1) #6E5515 17%, 텍스트 Pretendard Black
                  64px 자간 -1.536px #1B1B19, 아이콘 tabler:hand-click 80x80 #FF851A,
-                 pressed 배경 #D9B508) -->
-            <Button Command="{Binding StartCommand}" HorizontalAlignment="Center">
+                 pressed 배경 #D9B508).
+                 화면 내 절대좌표 [683.5, 497.5] — 세로 중앙 정렬로 두면 Figma보다 아래로
+                 내려와 배경 GIF의 손 그림과 겹친다(2026-10-01 Figma 재대조). -->
+            <Button Command="{Binding StartCommand}"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="683.5,497.5,0,0"
+                    Width="553" Height="194">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="ButtonBorder" Background="White" CornerRadius="40" Padding="140,52,88,52">
@@ -45,6 +48,5 @@
                     </ControlTemplate>
                 </Button.Template>
             </Button>
-        </StackPanel>
     </Grid>
 </UserControl>

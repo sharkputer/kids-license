@@ -12,5 +12,10 @@
          (06_GIF재생_PoC계획.md 시점에 이미 Mock*Service에 Simulate 메서드로 계획해둔 방식). -->
     <Grid>
         <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/m02_coupon.gif" Stretch="Uniform"/>
+
+        <!-- "처음으로" [120,839,346,136] — 쿠폰을 넣다 말고 빠져나갈 길. CouponFail과 같은
+             컴포넌트·같은 자리다(2026-10-01 Figma 재대조에서 누락 발견). -->
+        <Button Command="{Binding GoHomeCommand}" Style="{StaticResource GoHomeButtonStyle}"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="120,0,0,105.28"/>
     </Grid>
 </UserControl>

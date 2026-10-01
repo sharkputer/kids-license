@@ -9,36 +9,10 @@
     <Grid>
         <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/m02-1_coupon-error.gif" Stretch="Uniform"/>
 
-            <!-- "처음으로" 버튼 (08_Figma원본분석.md §3-3, §6-13: 346x194, padding 60/40/72/40,
-                 아이콘-텍스트 간격 16, radius 40, 그림자 없음. 화면 내 절대좌표: x=120,
-                 y=838.72, 바닥에서 105.28px — core-7b 2026-09-22 재확인) -->
-            <Button Command="{Binding GoHomeCommand}"
-                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="120,0,0,105.28">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="HomeBorder" Background="#FFED98" CornerRadius="40" Padding="60,40,72,40">
-                            <StackPanel Orientation="Horizontal">
-                                <Viewbox Width="52" Height="52">
-                                    <Canvas Width="43" Height="43.52">
-                                        <Path Stroke="#1B1B19" StrokeThickness="4" StrokeLineJoin="Round"
-                                              Data="M41 37.1867V22.5985C41 21.423 40.7609 20.2597 40.2971 19.1796C39.8334 18.0994 39.1548 17.1248 38.3025 16.3152L24.4857 3.19167C23.6803 2.42659 22.6119 2 21.5011 2C20.3903 2 19.3218 2.42659 18.5165 3.19167L4.6975 16.3152C3.84525 17.1248 3.16661 18.0994 2.70288 19.1796C2.23914 20.2597 2 21.423 2 22.5985V37.1867C2 38.3359 2.45655 39.4381 3.2692 40.2508C4.08186 41.0635 5.18406 41.52 6.33333 41.52H36.6667C37.8159 41.52 38.9181 41.0635 39.7308 40.2508C40.5435 39.4381 41 38.3359 41 37.1867Z"/>
-                                        <Path Stroke="#1B1B19" StrokeThickness="4" StrokeLineJoin="Round"
-                                              Data="M15 28.52C15 27.3707 15.4565 26.2685 16.2692 25.4559C17.0819 24.6432 18.1841 24.1867 19.3333 24.1867H23.6667C24.8159 24.1867 25.9181 24.6432 26.7308 25.4559C27.5435 26.2685 28 27.3707 28 28.52V41.52H15V28.52Z"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="처음으로" FontFamily="pack://siteoforigin:,,,/Assets/Fonts/#Noto Sans KR"
-                                           FontWeight="Bold" FontSize="40" Foreground="#111111"
-                                           VerticalAlignment="Center" Margin="16,0,0,0"/>
-                            </StackPanel>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="HomeBorder" Property="Background" Value="#D4BB46"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Button.Template>
-            </Button>
+            <!-- "처음으로" [120,839,346,136] — CouponInsert와 같은 컴포넌트라 공통 스타일 사용
+                 (Styles/CommonButtons.xaml의 GoHomeButtonStyle). 바닥에서 105.28px. -->
+            <Button Command="{Binding GoHomeCommand}" Style="{StaticResource GoHomeButtonStyle}"
+                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="120,0,0,105.28"/>
 
             <!-- "다시 넣기" 버튼 (08_Figma원본분석.md §3-3, §6-13: 430x171, padding 70/52/90/52,
                  아이콘-텍스트 간격 24, radius 40, 그림자 없음. 화면 내 절대좌표: x=1382,
