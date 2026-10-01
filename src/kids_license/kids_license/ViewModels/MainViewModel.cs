@@ -49,6 +49,9 @@ public partial class MainViewModel : ObservableObject
             _camera,
             onNameInput: () => CurrentState = KioskState.NameInput,
             onGoHome: () => CurrentState = KioskState.Waiting),
+        KioskState.NameInput => new NameInputViewModel(
+            onComplete: () => CurrentState = KioskState.PhotoSelect,
+            onGoHome: () => CurrentState = KioskState.Waiting),
         _ => state,
     };
 }
