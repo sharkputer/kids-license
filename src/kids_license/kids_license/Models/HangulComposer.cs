@@ -53,6 +53,14 @@ public class HangulComposer
         _cho = _jung = _jong = '\0';
     }
 
+    /// <summary>이미 완성된 문자열에서 이어서 입력받는다(예: 다음 화면 갔다가 뒤로 돌아온 경우).
+    /// 조합 중 상태는 복원하지 않으므로 백스페이스는 글자 단위로 지워진다.</summary>
+    public void SetText(string text)
+    {
+        Clear();
+        _committed.Append(text);
+    }
+
     public void Append(char jamo)
     {
         if (IsVowel(jamo)) AppendVowel(jamo);

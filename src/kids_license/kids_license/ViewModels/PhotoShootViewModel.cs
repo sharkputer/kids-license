@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using kids_license.Models;
 using kids_license.Services;
 
 namespace kids_license.ViewModels;
@@ -15,6 +16,7 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1.5);
 
     private readonly ICameraService _camera;
+    private readonly IssueSession _session;
     private readonly Action _onComplete;
 
     private readonly DispatcherTimer _timer;
@@ -34,9 +36,10 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool isCount3Active;
 
-    public PhotoShootViewModel(ICameraService camera, Action onComplete, Action onGoHome)
+    public PhotoShootViewModel(ICameraService camera, IssueSession session, Action onComplete, Action onGoHome)
     {
         _camera = camera;
+        _session = session;
         _onComplete = onComplete;
         GoHomeCallback = onGoHome;
 
@@ -56,7 +59,7 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
         if (CountdownValue > 0) return;
 
         _timer.Stop();
-        await _camera.CapturePhotoAsync();
+        _session.Photos.Add(await _camera.CapturePhotoAsync());
 
         if (CurrentShot >= TotalShots)
         {

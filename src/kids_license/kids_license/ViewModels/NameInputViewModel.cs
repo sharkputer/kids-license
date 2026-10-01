@@ -18,6 +18,7 @@ public partial class NameInputViewModel : ObservableObject
     private const double KeyPitch = 156;
 
     private readonly HangulComposer _composer = new();
+    private readonly IssueSession _session;
     private readonly Action _onComplete;
     private readonly Action _onGoHome;
 
@@ -34,10 +35,19 @@ public partial class NameInputViewModel : ObservableObject
 
     public ObservableCollection<KeyboardKey> Keys { get; } = new();
 
-    public NameInputViewModel(Action onComplete, Action onGoHome)
+    public NameInputViewModel(IssueSession session, Action onComplete, Action onGoHome)
     {
+        _session = session;
         _onComplete = onComplete;
         _onGoHome = onGoHome;
+        // PhotoSelect에서 뒤로가기로 돌아온 경우 이전 입력을 이어받는다
+        // (이름을 고치러 돌아온 것일 텐데 처음부터 다시 치게 하면 안 되므로).
+        if (session.Name.Length > 0)
+        {
+            _composer.SetText(session.Name);
+            enteredName = session.Name;
+        }
+
         BuildKeyboard();
         RefreshKeyLabels();
     }
@@ -140,6 +150,7 @@ public partial class NameInputViewModel : ObservableObject
     private void Complete()
     {
         if (!IsNameEntered) return;
+        _session.Name = EnteredName;
         _onComplete();
     }
 

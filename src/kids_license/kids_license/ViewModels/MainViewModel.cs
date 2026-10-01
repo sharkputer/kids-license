@@ -13,6 +13,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly ICouponAcceptorService _couponAcceptor = new MockCouponAcceptorService();
     private readonly ICameraService _camera = new MockCameraService();
+    private readonly IssueSession _session = new();
 
     [ObservableProperty]
     private KioskState currentState = KioskState.Waiting;
@@ -35,7 +36,7 @@ public partial class MainViewModel : ObservableObject
 
     private object CreatePageViewModel(KioskState state) => state switch
     {
-        KioskState.Waiting => new WaitingViewModel(() => CurrentState = KioskState.CouponInsert),
+        KioskState.Waiting => CreateWaitingViewModel(),
         KioskState.CouponInsert => new CouponInsertViewModel(
             _couponAcceptor,
             onAccepted: () => CurrentState = KioskState.CouponAccepted,
@@ -47,11 +48,26 @@ public partial class MainViewModel : ObservableObject
             onAutoAdvance: () => CurrentState = KioskState.PhotoCapture),
         KioskState.PhotoCapture => new PhotoCaptureViewModel(
             _camera,
+            _session,
             onNameInput: () => CurrentState = KioskState.NameInput,
             onGoHome: () => CurrentState = KioskState.Waiting),
         KioskState.NameInput => new NameInputViewModel(
+            _session,
             onComplete: () => CurrentState = KioskState.PhotoSelect,
+            onGoHome: () => CurrentState = KioskState.Waiting),
+        KioskState.PhotoSelect => new PhotoSelectViewModel(
+            _session,
+            onSelected: () => CurrentState = KioskState.Issuing,
+            onGoBack: () => CurrentState = KioskState.NameInput,
             onGoHome: () => CurrentState = KioskState.Waiting),
         _ => state,
     };
+
+    // 대기 화면으로 돌아간다 = 한 사람의 발급이 끝났거나 중단됐다는 뜻 — 다음 관람객에게
+    // 이전 사진·이름이 남지 않도록 여기서 세션을 비운다.
+    private WaitingViewModel CreateWaitingViewModel()
+    {
+        _session.Reset();
+        return new WaitingViewModel(() => CurrentState = KioskState.CouponInsert);
+    }
 }
