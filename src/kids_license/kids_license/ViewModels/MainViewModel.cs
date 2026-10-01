@@ -69,6 +69,8 @@ public partial class MainViewModel : ObservableObject
             onFailed: () => CurrentState = KioskState.PrintError),
         KioskState.PrintError => new PrintErrorViewModel(
             onReturnHome: () => CurrentState = KioskState.Waiting),
+        KioskState.Complete => new CompleteViewModel(
+            onAutoAdvance: () => CurrentState = KioskState.Waiting),
         _ => state,
     };
 
