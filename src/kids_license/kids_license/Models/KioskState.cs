@@ -25,4 +25,10 @@ public enum KioskState
 
     /// <summary>S6 발급 진행·수령 안내</summary>
     Issuing,
+
+    /// <summary>m08-1 인쇄 실패(예외) — Figma에서 새로 확인된 화면</summary>
+    PrintError,
+
+    /// <summary>m09 완료 인사</summary>
+    Complete,
 }

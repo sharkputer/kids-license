@@ -13,6 +13,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly ICouponAcceptorService _couponAcceptor = new MockCouponAcceptorService();
     private readonly ICameraService _camera = new MockCameraService();
+    private readonly ICardPrinterService _printer = new MockCardPrinterService();
     private readonly IssueSession _session = new();
 
     [ObservableProperty]
@@ -60,6 +61,13 @@ public partial class MainViewModel : ObservableObject
             onSelected: () => CurrentState = KioskState.Issuing,
             onGoBack: () => CurrentState = KioskState.NameInput,
             onGoHome: () => CurrentState = KioskState.Waiting),
+        KioskState.Issuing => new IssuingViewModel(
+            _printer,
+            _session,
+            onPrinted: () => CurrentState = KioskState.Complete,
+            onFailed: () => CurrentState = KioskState.PrintError),
+        KioskState.PrintError => new PrintErrorViewModel(
+            onReturnHome: () => CurrentState = KioskState.Waiting),
         _ => state,
     };
 
