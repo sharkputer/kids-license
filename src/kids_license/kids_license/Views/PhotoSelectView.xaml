@@ -81,7 +81,11 @@
                                     <Canvas.RenderTransform>
                                         <RotateTransform Angle="180" CenterX="40" CenterY="40"/>
                                     </Canvas.RenderTransform>
-                                    <Path Stroke="#111111" StrokeThickness="6"
+                                    <!-- 두께가 6이 아니라 8인 이유: 이 화살표는 칸 전체(80) viewBox로
+                                         내보낸 그림이라 Viewbox가 60 칸에 맞추며 0.75배로 줄인다.
+                                         선도 같이 줄어서 6을 주면 화면에선 4.5가 된다 — Figma는 이
+                                         크기에서도 두께 6이므로 6 ÷ 0.75 = 8로 적어야 맞다. -->
+                                    <Path Stroke="#111111" StrokeThickness="8"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                           Data="M43.75 61.25L66.25 38.75L43.75 16.25M66.25 38.75H13.75"/>
                                 </Canvas>
