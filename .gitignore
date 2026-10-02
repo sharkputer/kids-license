@@ -11,3 +11,6 @@ doc/origin/
 # OS
 .DS_Store
 Thumbs.db
+
+# 릴리스 산출물(zip/msi/publish) — build-release.ps1이 만든다. 배포는 GitHub Releases로.
+dist/

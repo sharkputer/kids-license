@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  설치 화면 문구 중 일부만 바꾼다. 나머지(버튼 등)는 WiX가 제공하는 한국어 번역을 그대로 쓴다.
+  기본 문구가 "사용권 계약을 읽어 주십시오"인데 우리 License.rtf는 법적 계약서가 아니라
+  "어디에 깔리고 어떻게 지우는지" 안내문이라, 제목이 내용과 어긋나 보여서 바꿨다.
+-->
+<WixLocalization Culture="ko-KR" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeEulaDlgTitle" Overridable="yes" Value="{\WixUI_Font_Title}[ProductName] 설치" />
+  <String Id="WelcomeEulaDlgLicenseAcceptedCheckBox" Overridable="yes" Value="위 내용을 확인했습니다(&amp;A)" />
+</WixLocalization>

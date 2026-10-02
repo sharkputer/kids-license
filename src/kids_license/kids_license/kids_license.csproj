@@ -6,6 +6,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+
+    <!-- 릴리스 버전의 단일 출처. 여기만 고치면 exe 파일 버전, MSI의 ProductVersion,
+         zip/msi 파일명이 전부 따라온다(build-release.ps1이 이 값을 읽어감).
+         주의: MSI는 버전을 비교할 때 앞 세 자리(major.minor.build)만 본다 — 네 번째 자리를
+         올려도 "같은 버전"으로 취급돼 업그레이드가 안 걸리니 세 자리로 유지할 것. -->
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
