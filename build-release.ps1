@@ -42,7 +42,9 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') {
 $name       = "kids_license-$version-win-x64"
 $zipPath    = Join-Path $dist "$name.zip"
 $msiPath    = Join-Path $dist "$name.msi"
-$distPdf    = Join-Path $dist "kids_license-$version-사용설명서.pdf"
+# 파일명을 영문으로 두는 이유: GitHub 릴리스에 첨부할 때 한글 파일명이 그대로 살지 않는다.
+# MSI·zip 안에 들어가는 설명서는 사용자가 직접 보는 것이라 `사용설명서.pdf` 한글 이름 그대로 둔다.
+$distPdf    = Join-Path $dist "kids_license-$version-manual-ko.pdf"
 
 # 설명서 없이 릴리스가 나가지 않도록 시작 전에 막는다(조용히 빼지 않는다).
 if (-not (Test-Path $manualPdf)) {
