@@ -24,6 +24,9 @@ public partial class PhotoSelectViewModel : ObservableObject
 
     public string Name => _session.Name;
 
+    /// <summary>카드 "발급일" 칸에 들어가는 값. 형식은 IssueSession.DateFormat에서 한 번에 바꾼다.</summary>
+    public string IssuedDateText => _session.IssuedDateText;
+
     [ObservableProperty]
     private byte[]? selectedPhoto;
 

@@ -40,7 +40,13 @@ public partial class MainViewModel : ObservableObject
         KioskState.Waiting => CreateWaitingViewModel(),
         KioskState.CouponInsert => new CouponInsertViewModel(
             _couponAcceptor,
-            onAccepted: () => CurrentState = KioskState.CouponAccepted,
+            // 쿠폰이 인식된 시점 = 발급 시작. 여기서 발급일을 한 번 정해 두고
+            // 이후 화면·인쇄가 모두 그 값을 쓴다(IssueSession.Start 주석 참고).
+            onAccepted: () =>
+            {
+                _session.Start();
+                CurrentState = KioskState.CouponAccepted;
+            },
             onRejected: () => CurrentState = KioskState.CouponFail,
             onGoHome: () => CurrentState = KioskState.Waiting),
         KioskState.CouponFail => new CouponFailViewModel(

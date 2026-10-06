@@ -12,6 +12,8 @@
         <conv:ByteArrayToImageConverter x:Key="BytesToImage"/>
         <FontFamily x:Key="UiFont">pack://siteoforigin:,,,/Assets/Fonts/#Noto Sans KR</FontFamily>
         <FontFamily x:Key="CardFont">pack://siteoforigin:,,,/Assets/Fonts/#Pretendard</FontFamily>
+        <!-- 카드 안 항목 값(발급기관·발급일 등)에 쓰는 굵기. 굵기 합성이 아니라 실제 SemiBold 파일 -->
+        <FontFamily x:Key="CardValueFont">pack://siteoforigin:,,,/Assets/Fonts/#Pretendard SemiBold</FontFamily>
     </UserControl.Resources>
 
     <Grid>
@@ -67,6 +69,15 @@
                        FontWeight="Bold" FontSize="24" Foreground="#000000"
                        VerticalAlignment="Center"/>
         </Border>
+
+        <!-- 카드 "발급일" 값 [1486,622] — 배경 GIF에는 "발급일"/"DATE" 라벨만 있고 값 자리는
+             비어 있어서(프레임 확인) 덮을 필요 없이 그 자리에 쓰기만 하면 된다.
+             x=1486은 바로 윗줄 "발급기관" 값과 같은 시작점(실측 1486으로 일치).
+             글꼴·크기도 발급기관 값과 같은 Pretendard SemiBold 22.
+             날짜 형식은 디자이너 확인 전 임시값 — IssueSession.DateFormat에서 바꾼다. -->
+        <TextBlock Text="{Binding IssuedDateText}"
+                   FontFamily="{StaticResource CardValueFont}" FontSize="22" Foreground="#000000"
+                   HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1486,622,0,0"/>
 
         <!-- 뒤로가기 [121,823,404,147] — 이 화면엔 Figma에 뒤로가기가 있다 -->
         <Button Command="{Binding GoBackCommand}"
