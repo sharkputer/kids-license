@@ -12,7 +12,11 @@ namespace kids_license.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly ICouponAcceptorService _couponAcceptor = new MockCouponAcceptorService();
-    private readonly ICameraService _camera = new MockCameraService();
+    // 실제 USB 웹캠 연동(FLOWLAB-138). 카메라 없는 개발 PC에서 테스트하려면 이 한 줄만
+    // new MockCameraService()로 되돌리면 된다 — WebcamCameraService 자체도 장치가 없으면
+    // 내부적으로 Mock에 위임해 똑같이 동작하지만(차이는 PhotoShootView에 빈 미리보기만
+    // 보임), 진짜 카메라도 없는데 그 탐색 과정을 매번 거치는 게 싫으면 이쪽이 더 빠르다.
+    private readonly ICameraService _camera = new WebcamCameraService();
     private readonly ICardPrinterService _printer = new MockCardPrinterService();
     private readonly IssueSession _session = new();
 

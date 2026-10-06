@@ -17,13 +17,23 @@
         <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/m05_photo.gif" Stretch="Uniform"/>
 
         <!-- 카메라 프리뷰 자리(08_Figma원본분석.md §6-6: x=649,y=113,641x855, 3:4 비율).
-             지금은 정적 placeholder — 실제 USB웹캠 연동 시 이 자리에 라이브 프레임 Image로
-             바꿔치기하면 됨(core-7b 2026-09-22 지시). -->
-        <Border x:Name="CameraPreviewPlaceholder"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="649,113,0,0"
-                Width="641" Height="855" Background="#DDDDDD" CornerRadius="16">
-            <TextBlock Text="카메라 준비중" FontSize="32" Foreground="#666666"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+             회색 상자+문구는 그대로 바닥에 깔아두고 그 위에 실시간 영상을 올린다 — 카메라가
+             없거나 열기 실패하면 PreviewFrame이 계속 null이라 밑의 문구가 그대로 보여서
+             별도 오류 화면 없이도 "카메라 준비중" 상태로 자연스럽게 남는다(2026-10-06
+             FLOWLAB-138, 전용 오류 화면은 디자인 미정이라 임시 처리 — WebcamCameraService 참고).
+             ClipToBounds + Stretch=UniformToFill로 가로로 들어오는 카메라 영상을 가운데
+             기준 3:4로 화면에서만 잘라 보여준다(저장되는 사진은 ViewModel 쪽에서 실제로
+             자름 — 둘을 다르게 처리하는 이유는 PhotoShootViewModel 주석 참고). -->
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="649,113,0,0"
+                Width="641" Height="855" Background="#DDDDDD" CornerRadius="16" ClipToBounds="True">
+            <Grid>
+                <TextBlock Text="카메라 준비중" FontSize="32" Foreground="#666666"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <!-- 거울 반전은 FlowDirection으로 한다 — ScaleTransform(RenderTransform)을 썼더니
+                     UniformToFill 계산이 깨졌다(PhotoShootViewModel.PreviewFlowDirection 주석 참고). -->
+                <Image Source="{Binding PreviewFrame}" Stretch="UniformToFill"
+                       FlowDirection="{Binding PreviewFlowDirection}"/>
+            </Grid>
         </Border>
 
         <!-- 촬영 진행 인디케이터 1·2·3 — 왼쪽 안내문구 위, [236,302]/[314,302]/[392,302],

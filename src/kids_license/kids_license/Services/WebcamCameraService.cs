@@ -1,0 +1,254 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows;
+using System.Windows.Media.Imaging;
+using FlashCap;
+using kids_license.Models;
+
+namespace kids_license.Services;
+
+/// <summary>
+/// 실제 USB 웹캠 연동(FLOWLAB-138). FlashCap(Apache-2.0, https://github.com/kekyo/FlashCap)을
+/// 썼다 — 라이브러리 비교는 kids_license.csproj의 PackageReference 주석에, 자세한 이유는
+/// 아래.
+///
+///   - Windows.Media.Capture(WinRT 내장): 추가 다운로드가 없다는 장점은 있지만, WPF는
+///     UWP 전용 컨트롤(CaptureElement)을 쓸 수 없어 MediaFrameReader로 프레임을 직접 받아
+///     SoftwareBitmap -> WriteableBitmap 변환까지 손으로 짜야 하고, TargetFramework를
+///     Windows SDK 버전까지 못박아야 한다(지금 net10.0-windows를 건드리면 이미 검증해 둔
+///     self-contained/MSI 배포 구성이 전부 다시 검증 대상이 된다).
+///   - OpenCvSharp4: 안정적이지만 OpenCvSharp4.runtime.win이 OpenCV 네이티브 DLL을 통째로
+///     들고 와 이미 180MB대인 self-contained 배포에 더 얹는 게 부담 — 카메라 프레임만
+///     받으면 되는 우리 용도엔 과하다.
+///   - FlashCap: 순수 C#/P-Invoke라 네이티브 DLL이 없고(배포 용량 거의 안 늘어남), 상업적
+///     사용 자유로운 Apache-2.0, net10.0을 명시적으로 내는 패키지가 있고(1.12.0,
+///     2026-08-24 배포 — 최근까지 유지보수 중), 장치별 지원 해상도 목록을 그대로 내려줘서
+///     "그 장치가 지원하는 가장 좋은 해상도 고르기" 요구사항과 API가 정확히 맞는다.
+///
+/// 열기/닫기는 PhotoCaptureViewModel이 맡는다(준비 단계 진입 시 열고, 그 화면을 뜨면
+/// 무조건 닫음) — 이 서비스는 "열렸을 때 뭘 하는지"만 안다.
+/// </summary>
+public class WebcamCameraService : ICameraService
+{
+    // 카드 사진 비율(3:4 세로) — PhotoSlot(사진 선택 화면 칸 크기)과 같은 값을 그대로 쓴다.
+    // 라이브 미리보기는 자르지 않는다(XAML의 Stretch=UniformToFill + ClipToBounds로 화면에서만
+    // 잘라 보여줌) — 저장되는 사진만 여기서 실제 픽셀을 자른다.
+    private const double TargetAspectRatio = PhotoSlot.NormalWidth / PhotoSlot.NormalHeight;
+
+    private readonly string? _preferredDeviceName;
+    private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
+
+    // 장치가 없거나 오류가 나면 이 Mock에 그대로 위임한다 — "사진은 Mock처럼 대체 그림"을
+    // 직접 다시 그리지 않고 이미 있는 placeholder 생성 코드를 재사용(core-b6 지시).
+    private readonly MockCameraService _fallback = new();
+
+    private CaptureDevice? _device;
+    private volatile bool _unavailable;
+
+    private readonly object _latestFrameLock = new();
+    private byte[]? _latestFrameBytes;
+
+    public event EventHandler<BitmapSource>? FrameArrived;
+
+    /// <param name="preferredDeviceName">
+    /// 아직 설정 파일이 없어(09_결정필요사항.md §3-4) 지금은 호출자가 직접 넘겨줄 때만 쓰인다.
+    /// null이면 적외선(Windows Hello류)으로 보이는 장치를 뺀 첫 번째 카메라를 쓴다.
+    /// </param>
+    public WebcamCameraService(string? preferredDeviceName = null)
+    {
+        _preferredDeviceName = preferredDeviceName;
+    }
+
+    public async Task OpenAsync()
+    {
+        await _lifecycleLock.WaitAsync();
+        try
+        {
+            if (_device != null) return; // 이미 열려 있음
+
+            var descriptors = new CaptureDevices().EnumerateDescriptors()
+                .Where(d => d.Characteristics.Length > 0)
+                .ToList();
+
+            var descriptor =
+                (_preferredDeviceName != null
+                    ? descriptors.FirstOrDefault(d => d.Name == _preferredDeviceName)
+                    : null)
+                ?? descriptors.FirstOrDefault(d => !LooksLikeInfraredCamera(d.Name))
+                ?? descriptors.FirstOrDefault();
+
+            if (descriptor == null)
+            {
+                _unavailable = true;
+                Debug.WriteLine("[WebcamCameraService] 연결된 카메라를 찾지 못함 — Mock 대체 이미지로 전환");
+                return;
+            }
+
+            // 그 장치가 지원하는 해상도 중 가장 넓은 것을 고른다(core-b6 지시: 해상도에
+            // 연연하지 말고 장치가 지원하는 최선을 쓰라고 했음 — 지금 PC는 640x480뿐이지만
+            // 실제 설치될 고해상도 웹캠에서는 이 한 줄이 알아서 더 큰 해상도를 고른다).
+            var characteristics = descriptor.Characteristics
+                .Where(c => c.PixelFormat != PixelFormats.Unknown)
+                .OrderByDescending(c => (long)c.Width * c.Height)
+                .ThenByDescending(c => c.FramesPerSecond)
+                .FirstOrDefault();
+
+            if (characteristics == null)
+            {
+                _unavailable = true;
+                Debug.WriteLine($"[WebcamCameraService] '{descriptor.Name}'에 쓸 수 있는 해상도가 없음 — Mock 대체 이미지로 전환");
+                return;
+            }
+
+            Debug.WriteLine($"[WebcamCameraService] 장치 '{descriptor.Name}' 해상도 {characteristics}로 연다");
+
+            var device = await descriptor.OpenAsync(characteristics, OnFrameArrived);
+            await device.StartAsync();
+
+            _device = device;
+            _unavailable = false;
+        }
+        catch (Exception ex)
+        {
+            // 카메라가 없거나, 다른 프로그램이 점유 중이거나, 드라이버 오류 등 — 전부 여기로
+            // 모인다. 전용 오류 화면은 아직 디자인이 없어(09_결정필요사항.md §3-2) 지금은
+            // 미리보기 자리에 기존 "카메라 준비중" 상자가 그대로 보이게 두고, 사진은 Mock
+            // placeholder로 대신하며 로그만 남긴다 — **임시 처리**.
+            Debug.WriteLine($"[WebcamCameraService] 카메라 열기 실패(임시: Mock으로 대체) - {ex}");
+            _unavailable = true;
+            _device = null;
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
+
+    public async Task<byte[]> CapturePhotoAsync()
+    {
+        byte[]? snapshot;
+        lock (_latestFrameLock) snapshot = _latestFrameBytes;
+
+        if (_unavailable || _device == null || snapshot == null)
+        {
+            if (!_unavailable) // 장치는 열렸는데 첫 프레임이 아직 안 왔을 때(정상적으론 거의 안 생김)
+                Debug.WriteLine("[WebcamCameraService] 아직 받은 프레임이 없어 Mock 대체 이미지로 대신함");
+            return await _fallback.CapturePhotoAsync();
+        }
+
+        try
+        {
+            return CropToPortraitPng(snapshot);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[WebcamCameraService] 촬영 프레임 처리 실패(임시: Mock으로 대체) - {ex}");
+            return await _fallback.CapturePhotoAsync();
+        }
+    }
+
+    public async Task CloseAsync()
+    {
+        await _lifecycleLock.WaitAsync();
+        try
+        {
+            if (_device is { } device)
+            {
+                try
+                {
+                    await device.StopAsync();
+                    await device.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[WebcamCameraService] 카메라 닫기 중 오류(무시하고 진행) - {ex}");
+                }
+            }
+
+            _device = null;
+            lock (_latestFrameLock) _latestFrameBytes = null;
+            // 다음 발급 때는 다시 꽂혀 있을 수 있으니 매번 새로 찾는다(뽑혔다 꽂힌 경우 복구).
+            _unavailable = false;
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
+
+    // FlashCap이 캡처 하드웨어용 배경 스레드에서 프레임마다 호출한다 — 여기서 예외가 그대로
+    // 새어 나가면(처리되지 않은 예외는 WPF의 Dispatcher 예외 처리기를 거치지 않고) 프로세스가
+    // 죽으므로 반드시 안에서 삼킨다.
+    private void OnFrameArrived(PixelBufferScope bufferScope)
+    {
+        try
+        {
+            // ExtractImage()는 내부 버퍼를 재사용할 수 있어(다음 프레임이 오면 내용이 바뀜)
+            // CapturePhotoAsync가 나중에 읽을 수 있게 들고 있으려면 반드시 CopyImage()
+            // (항상 복사)를 써야 한다.
+            var bytes = bufferScope.Buffer.CopyImage();
+            lock (_latestFrameLock) _latestFrameBytes = bytes;
+
+            FrameArrived?.Invoke(this, DecodeFrozen(bytes));
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[WebcamCameraService] 프레임 처리 실패(이 프레임만 버림) - {ex}");
+        }
+        finally
+        {
+            bufferScope.ReleaseNow();
+        }
+    }
+
+    // DirectShow/Media Foundation 장치 이름으로 적외선(Windows Hello 얼굴인식류) 카메라를
+    // 걸러내는 추정치다 — API에 "이건 적외선 센서다"라는 표준 플래그가 없어 이름으로
+    // 짐작하는 수밖에 없다. "Circle" 같은 단어에 "ir"이 우연히 들어가는 오탐을 피하려고
+    // \bIR\b(단어 경계)로만 매칭한다.
+    private static bool LooksLikeInfraredCamera(string name) =>
+        Regex.IsMatch(name, @"\bIR\b", RegexOptions.IgnoreCase) ||
+        name.Contains("Infrared", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Hello", StringComparison.OrdinalIgnoreCase);
+
+    private static BitmapSource DecodeFrozen(byte[] bytes)
+    {
+        var bitmap = new BitmapImage();
+        using var stream = new MemoryStream(bytes);
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.StreamSource = stream;
+        bitmap.EndInit();
+        bitmap.Freeze(); // 배경 스레드에서 만든 걸 다른 스레드(UI)에서 쓰려면 반드시 Freeze
+        return bitmap;
+    }
+
+    private static byte[] CropToPortraitPng(byte[] rawImageBytes)
+    {
+        var source = DecodeFrozen(rawImageBytes);
+
+        int srcW = source.PixelWidth, srcH = source.PixelHeight;
+        int cropW, cropH;
+        if (srcW / (double)srcH > TargetAspectRatio)
+        {
+            cropH = srcH;
+            cropW = (int)Math.Round(srcH * TargetAspectRatio);
+        }
+        else
+        {
+            cropW = srcW;
+            cropH = (int)Math.Round(srcW / TargetAspectRatio);
+        }
+
+        var x = (srcW - cropW) / 2;
+        var y = (srcH - cropH) / 2;
+        var cropped = new CroppedBitmap(source, new Int32Rect(x, y, cropW, cropH));
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(cropped));
+        using var output = new MemoryStream();
+        encoder.Save(output);
+        return output.ToArray();
+    }
+}

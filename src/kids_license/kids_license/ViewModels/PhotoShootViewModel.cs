@@ -1,3 +1,5 @@
+using System.Windows;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -37,6 +39,34 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
     // 타이머가 셔터와 "다음 회차 시작" 두 가지 일을 번갈아 맡는다.
     private bool _nextTickIsShutter = true;
 
+    // 화면을 떠난(홈 버튼 등) 뒤에 OnTickAsync의 await가 뒤늦게 돌아오면 그 결과를 버리기 위한
+    // 깃발. Mock 카메라는 즉시 끝나서(Task.FromResult) await가 실제로 멈추지 않아 이 경쟁이
+    // 드러나지 않았지만, 실제 카메라는 진짜 비동기라 떠난 뒤 결과가 돌아올 수 있다 — 그대로
+    // 두면 다음 사람 세션에 사진이 섞이거나 이름 입력 화면으로 튀어버린다
+    // (09_결정필요사항.md §3-1, FLOWLAB-138에서 같이 고침).
+    private bool _isDisposed;
+
+    // 미리보기만 좌우를 뒤집어 보여준다(거울 모드). 저장되는 사진은 반전하지 않는다
+    // (WebcamCameraService.CropToPortraitPng은 원본 그대로 자름). 디자이너 확인 전 임시
+    // 결정이라 값을 하나만 고치면 되게 상수로 뒀다(09_결정필요사항.md §4-8: "화면은 거울,
+    // 인쇄는 반전 없이").
+    public const bool MirrorPreview = true;
+
+    // ScaleTransform(RenderTransform)으로 구현했다가 Image의 Stretch=UniformToFill 계산이
+    // 깨지는 걸 실제 카메라로 확인했다(박스를 거의 못 채우고 한쪽에 가느다란 띠만 보임 —
+    // 2026-10-06 FLOWLAB-138 검증 중 발견). FlowDirection은 Arrange 이후 렌더링만 뒤집어서
+    // Stretch 계산과 섞이지 않는 WPF의 표준적인 "이미지만 거울 반전" 방법이라 이걸로 바꿨다.
+    public FlowDirection PreviewFlowDirection => MirrorPreview ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+    // FlashCap은 배경 스레드에서 프레임마다(보통 15~30fps) 이벤트를 울린다. UI 스레드가
+    // 이전 프레임 반영을 끝내기 전에 또 쌓이면 Dispatcher 큐가 밀릴 수 있어(배경 GIF 재생만으로도
+    // CPU 한 코어를 거의 썼다는 기존 실측치 있음 — 09_결정필요사항.md §3-5) "처리 중이면 이번
+    // 프레임은 버린다" 방식으로 최신 프레임만 반영한다.
+    private volatile bool _frameDispatchPending;
+
+    [ObservableProperty]
+    private BitmapSource? previewFrame;
+
     [ObservableProperty]
     private int currentShot = 1;
 
@@ -59,6 +89,8 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
         _timer = new DispatcherTimer { Interval = ShutterAt };
         _timer.Tick += async (_, _) => await OnTickAsync();
         _timer.Start();
+
+        _camera.FrameArrived += OnFrameArrived;
     }
 
     [RelayCommand]
@@ -70,7 +102,10 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
 
         if (_nextTickIsShutter)
         {
-            _session.Photos.Add(await _camera.CapturePhotoAsync());
+            var photo = await _camera.CapturePhotoAsync();
+            if (_isDisposed) return; // 화면을 떠난 뒤 돌아온 결과는 버린다 — 위 _isDisposed 설명 참고
+
+            _session.Photos.Add(photo);
 
             if (CurrentShot >= TotalShots)
             {
@@ -89,7 +124,7 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
             _timer.Interval = ShutterAt;
         }
 
-        _timer.Start();
+        if (!_isDisposed) _timer.Start();
     }
 
     partial void OnCurrentShotChanged(int value)
@@ -99,5 +134,23 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
         IsCount3Active = value == 3;
     }
 
-    public void Dispose() => _timer.Stop();
+    // 카메라 쪽 배경 스레드에서 호출된다(ICameraService.FrameArrived 문서 참고).
+    private void OnFrameArrived(object? sender, BitmapSource frame)
+    {
+        if (_frameDispatchPending) return; // 이전 프레임이 아직 UI에 반영되지 않았으면 이번 건 버림
+        _frameDispatchPending = true;
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!_isDisposed) PreviewFrame = frame;
+            _frameDispatchPending = false;
+        });
+    }
+
+    public void Dispose()
+    {
+        _isDisposed = true;
+        _timer.Stop();
+        _camera.FrameArrived -= OnFrameArrived;
+    }
 }

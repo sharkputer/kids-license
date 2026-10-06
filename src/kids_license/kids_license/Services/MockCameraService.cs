@@ -7,11 +7,27 @@ namespace kids_license.Services;
 
 /// <summary>
 /// 실제 카메라 대신 촬영 순번이 보이는 placeholder 이미지를 만들어 돌려주는 Mock.
-/// PhotoSelect에서 사진 3장을 눈으로 구분할 수 있어야 해서 빈 배열 대신 실제 이미지를 생성한다
-/// (실제 USB 웹캠 연동 시 이 클래스만 교체).
+/// PhotoSelect에서 사진 3장을 눈으로 구분할 수 있어야 해서 빈 배열 대신 실제 이미지를 생성한다.
+///
+/// 실제 카메라는 WebcamCameraService가 맡는다(FLOWLAB-138). 이 클래스는 지금도 두 군데서
+/// 쓰인다 — (1) 카메라가 없는 개발 PC에서 MainViewModel이 직접 쓸 때, (2) WebcamCameraService가
+/// 장치를 못 찾거나 오류가 나면 내부적으로 이 클래스에 위임(합성)할 때. 그래서 미리보기
+/// 이벤트는 실제로 올리지 않아도 된다 — 어느 쪽이든 쓰는 곳에서 "미리보기 없음 = 카메라 자리에
+/// 기존 placeholder 상자가 그대로 보임"으로 이미 처리돼 있다.
 /// </summary>
 public class MockCameraService : ICameraService
 {
+    // 인터페이스 요구사항이라 선언은 해야 하지만 이 Mock은 미리보기를 안 만들어서 절대
+    // 올리지 않는다 — "이벤트를 한 번도 안 울린다"는 CS0067 경고를 여기서 설명하고 끈다.
+#pragma warning disable CS0067
+    public event EventHandler<BitmapSource>? FrameArrived;
+#pragma warning restore CS0067
+
+    public Task OpenAsync() => Task.CompletedTask;
+
+    public Task CloseAsync() => Task.CompletedTask;
+
+
     private static readonly Color[] PlaceholderColors =
     {
         Color.FromRgb(0x9E, 0xC5, 0xFE),
