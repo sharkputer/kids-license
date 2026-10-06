@@ -1,4 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using kids_license.Core.Services;
+using kids_license.Core.Settings;
 using kids_license.Models;
 using kids_license.Services;
 
@@ -12,13 +14,15 @@ namespace kids_license.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly ICouponAcceptorService _couponAcceptor = new MockCouponAcceptorService();
-    // 실제 USB 웹캠 연동(FLOWLAB-138). 카메라 없는 개발 PC에서 테스트하려면 이 한 줄만
-    // new MockCameraService()로 되돌리면 된다 — WebcamCameraService 자체도 장치가 없으면
-    // 내부적으로 Mock에 위임해 똑같이 동작하지만(차이는 PhotoShootView에 빈 미리보기만
-    // 보임), 진짜 카메라도 없는데 그 탐색 과정을 매번 거치는 게 싫으면 이쪽이 더 빠르다.
-    private readonly ICameraService _camera = new WebcamCameraService();
+    // 실제 USB 웹캠 연동(FLOWLAB-138), 장치·거울 설정은 settings.json에서 옴(FLOWLAB-175).
+    // 카메라 없는 개발 PC에서 테스트하려면 이 한 줄만 new MockCameraService()로 되돌리면 된다
+    // — WebcamCameraService 자체도 장치가 없으면 내부적으로 Mock에 위임해 똑같이 동작하지만
+    // (차이는 PhotoShootView에 빈 미리보기만 보임), 진짜 카메라도 없는데 그 탐색 과정을 매번
+    // 거치는 게 싫으면 이쪽이 더 빠르다.
+    private readonly ICameraService _camera;
     private readonly ICardPrinterService _printer = new MockCardPrinterService();
     private readonly IssueSession _session = new();
+    private readonly KioskSettings _settings;
 
     [ObservableProperty]
     private KioskState currentState = KioskState.Waiting;
@@ -26,10 +30,20 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private object currentPageViewModel;
 
-    public MainViewModel()
+    public MainViewModel(KioskSettings settings)
     {
+        _settings = settings;
+        _camera = new WebcamCameraService(settings.Camera.DeviceName, settings.Camera.MirrorCapturedPhoto);
         currentPageViewModel = CreatePageViewModel(CurrentState);
     }
+
+    /// <summary>
+    /// 앱이 종료될 때(정상이든, 설정 프로그램의 WM_CLOSE 요청이든) 카메라를 확실히 닫는다.
+    /// 지금 어느 화면에 있든(카메라를 쓰는 화면이 아니라도) 그냥 호출해도 안전하다 —
+    /// WebcamCameraService.CloseAsync는 열려 있지 않으면 아무 일도 안 한다.
+    /// App.xaml.cs의 OnExit에서 부른다(SingleInstanceGuard 문서의 "정상 종료 경로" 참고).
+    /// </summary>
+    public Task ShutdownAsync() => _camera.CloseAsync();
 
     partial void OnCurrentStateChanged(KioskState value)
     {
@@ -61,6 +75,7 @@ public partial class MainViewModel : ObservableObject
         KioskState.PhotoCapture => new PhotoCaptureViewModel(
             _camera,
             _session,
+            _settings.Camera.MirrorPreview,
             onNameInput: () => CurrentState = KioskState.NameInput,
             onGoHome: () => CurrentState = KioskState.Waiting),
         KioskState.NameInput => new NameInputViewModel(
@@ -80,6 +95,7 @@ public partial class MainViewModel : ObservableObject
         KioskState.PrintError => new PrintErrorViewModel(
             onReturnHome: () => CurrentState = KioskState.Waiting),
         KioskState.Complete => new CompleteViewModel(
+            TimeSpan.FromSeconds(_settings.Screen.CompleteScreenSeconds),
             onAutoAdvance: () => CurrentState = KioskState.Waiting),
         _ => state,
     };

@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using kids_license.Core.Services;
 using kids_license.Models;
-using kids_license.Services;
 
 namespace kids_license.ViewModels;
 
@@ -21,6 +21,7 @@ public partial class PhotoCaptureViewModel : ObservableObject, IDisposable
 
     private readonly ICameraService _camera;
     private readonly IssueSession _session;
+    private readonly bool _mirrorPreview;
     private readonly Action _onNameInput;
     private readonly Action _onGoHome;
     private readonly DispatcherTimer _readyTimer;
@@ -33,10 +34,11 @@ public partial class PhotoCaptureViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private object currentPhaseViewModel = new PhotoReadyViewModel();
 
-    public PhotoCaptureViewModel(ICameraService camera, IssueSession session, Action onNameInput, Action onGoHome)
+    public PhotoCaptureViewModel(ICameraService camera, IssueSession session, bool mirrorPreview, Action onNameInput, Action onGoHome)
     {
         _camera = camera;
         _session = session;
+        _mirrorPreview = mirrorPreview;
         _onNameInput = onNameInput;
         _onGoHome = onGoHome;
 
@@ -68,7 +70,7 @@ public partial class PhotoCaptureViewModel : ObservableObject, IDisposable
 
     private void EnterShootPhase()
     {
-        CurrentPhaseViewModel = new PhotoShootViewModel(_camera, _session, onComplete: _onNameInput, onGoHome: _onGoHome);
+        CurrentPhaseViewModel = new PhotoShootViewModel(_camera, _session, _mirrorPreview, onComplete: _onNameInput, onGoHome: _onGoHome);
     }
 
     public void Dispose()

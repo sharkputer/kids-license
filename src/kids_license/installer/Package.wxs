@@ -1,5 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
   <!--
     ■■■ UpgradeCode는 절대 바꾸지 말 것 ■■■
@@ -47,13 +48,48 @@
       <Directory Id="AppShortcutFolder" Name="어린이 운전면허발급기" />
     </StandardDirectory>
 
+    <!-- 설정 파일 위치(%ProgramData%\kids_license\settings.json, FLOWLAB-175). Program Files는
+         일반 사용자 권한으로 못 쓰지만 ProgramData는 쓸 수 있어야 설정 프로그램이 저장할 수
+         있다 — 아래 ProgramDataFolder Component가 폴더를 만들고 Users 그룹에 읽기·쓰기·삭제
+         권한을 준다. kids_license.Core.Settings.SettingsStore.SettingsDirectory와 경로가
+         같아야 한다. -->
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="ProgramDataKidsLicenseFolder" Name="kids_license" />
+    </StandardDirectory>
+
     <Feature Id="Main" Title="어린이 운전면허발급기" Level="1">
-      <!-- installer.wixproj의 HarvestDirectory가 publish 폴더에서 자동 생성하는 그룹 -->
+      <!-- installer.wixproj의 HarvestDirectory가 publish 폴더에서 자동 생성하는 그룹
+           (kids_license.exe와 kids_license_config.exe 둘 다 여기 포함돼 있다 —
+           build-release.ps1이 같은 폴더에 publish하므로). -->
       <ComponentGroupRef Id="PublishedFiles" />
       <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="ConfigShortcut" />
       <ComponentRef Id="ManualShortcut" />
       <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="ProgramDataFolderPermissions" />
     </Feature>
+
+    <DirectoryRef Id="ProgramDataKidsLicenseFolder">
+      <Component Id="ProgramDataFolderPermissions" Guid="8A2F4E71-3C95-4B6D-A107-9E5D2F8C61B4">
+        <CreateFolder>
+          <!-- Everyone+GenericAll(모든 권한) 대신 Users 그룹에 읽기·쓰기·삭제만 준다 —
+               설정 프로그램이 일반 사용자 권한으로 settings.json을 새로 만들고 덮어쓰고
+               지울 수 있으면 충분하고, 권한 변경·소유권 변경 같은 건 필요 없다.
+               "Users"는 WiX의 util:PermissionEx 네이티브 CA(secureobj.cpp)가 LookupAccountName을
+               거치지 않고 WinBuiltinUsersSid(well-known SID, 언어 무관)로 바로 처리하는
+               예약어라 한국어 Windows에서도 "Everyone"과 똑같이 안전하게 동작한다(GenericAll
+               대신 "읽기 전용" 등 로컬라이즈드 그룹 이름을 직접 적었다면 한국어 Windows에서
+               실패했을 것 — 이건 여기서 쓰지 않았다). DeleteChild가 있어야 폴더 안의
+               settings.json을 지울 수 있다(파일 자체가 아니라 폴더 쪽 권한). 제거
+               (On="uninstall")는 일부러 안 걸었다 — 지웠다가 재설치하면 그사이 저장된 설정이
+               날아가므로, 폴더는 남겨 둔다(파일 자체도 MSI가 설치한 게 아니라 설정 프로그램이
+               나중에 만드는 것이라 Harvest에 안 잡혀 자동으로는 안 지워짐). -->
+          <util:PermissionEx User="Users" GenericRead="yes" GenericWrite="yes" DeleteChild="yes" />
+        </CreateFolder>
+        <RegistryValue Root="HKLM" Key="Software\flowlab\kids_license"
+                       Name="programDataFolder" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
 
     <!-- 바로가기 Component는 설치 파일이 아니라 레지스트리 값을 KeyPath로 삼는다.
          Program Files 아래 파일을 KeyPath로 쓰면 제거 시 바로가기가 남는 경우가 있어서,
@@ -68,6 +104,19 @@
         <RemoveFolder Id="RemoveStartMenuFolder" On="uninstall" />
         <RegistryValue Root="HKCU" Key="Software\flowlab\kids_license"
                        Name="startMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <!-- 설정 프로그램 바로가기(FLOWLAB-175). 바탕화면엔 안 둔다 — 설치하는 사람(직원)만
+           쓰는 도구라 관람객 눈에 띄는 바탕화면에는 키오스크 바로가기만 두는 게 맞다고
+           판단(core-b6 지시: "바탕화면엔 키오스크만"). -->
+      <Component Id="ConfigShortcut" Guid="6D9B3A82-4E71-4C50-9F83-1A6E8D4B7C25">
+        <Shortcut Id="StartMenuConfigShortcut"
+                  Name="어린이 운전면허발급기 설정"
+                  Description="카메라·화면 설정"
+                  Target="[INSTALLFOLDER]kids_license_config.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\flowlab\kids_license"
+                       Name="configShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
 
       <!-- 사용 설명서 PDF 바로가기. PDF 파일 자체는 build-release.ps1이 publish 폴더에

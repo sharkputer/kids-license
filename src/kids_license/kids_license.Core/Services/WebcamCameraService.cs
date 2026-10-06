@@ -5,9 +5,8 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using FlashCap;
-using kids_license.Models;
 
-namespace kids_license.Services;
+namespace kids_license.Core.Services;
 
 /// <summary>
 /// 실제 USB 웹캠 연동(FLOWLAB-138). FlashCap(Apache-2.0, https://github.com/kekyo/FlashCap)을
@@ -27,17 +26,22 @@ namespace kids_license.Services;
 ///     2026-08-24 배포 — 최근까지 유지보수 중), 장치별 지원 해상도 목록을 그대로 내려줘서
 ///     "그 장치가 지원하는 가장 좋은 해상도 고르기" 요구사항과 API가 정확히 맞는다.
 ///
-/// 열기/닫기는 PhotoCaptureViewModel이 맡는다(준비 단계 진입 시 열고, 그 화면을 뜨면
-/// 무조건 닫음) — 이 서비스는 "열렸을 때 뭘 하는지"만 안다.
+/// 키오스크에서는 열기/닫기를 PhotoCaptureViewModel이 맡는다(준비 단계 진입 시 열고, 그
+/// 화면을 뜨면 무조건 닫음). 설정 프로그램에서는 카메라 탭 ViewModel이 똑같은 패턴으로
+/// 맡는다 — 이 서비스는 "열렸을 때 뭘 하는지"만 안다.
 /// </summary>
 public class WebcamCameraService : ICameraService
 {
-    // 카드 사진 비율(3:4 세로) — PhotoSlot(사진 선택 화면 칸 크기)과 같은 값을 그대로 쓴다.
-    // 라이브 미리보기는 자르지 않는다(XAML의 Stretch=UniformToFill + ClipToBounds로 화면에서만
-    // 잘라 보여줌) — 저장되는 사진만 여기서 실제 픽셀을 자른다.
-    private const double TargetAspectRatio = PhotoSlot.NormalWidth / PhotoSlot.NormalHeight;
+    // 카드 사진 비율(3:4 세로). kids_license 프로젝트의 Models/PhotoSlot.cs
+    // (NormalWidth=242, NormalHeight=323 — 사진 선택 화면 칸 크기, Figma 실측)와 반드시
+    // 같은 비율이어야 한다. 여기 숫자로 다시 적어둔 이유: 이 프로젝트(Core)는 설정
+    // 프로그램도 참조하는 공용 라이브러리라 키오스크 프로젝트를 거꾸로 참조할 수 없다
+    // (순환 참조가 됨) — PhotoSlot은 화면 레이아웃용이라 Core로 옮기기도 어색해서, 비율
+    // 숫자만 중복해서 들고 있는 쪽을 택했다. PhotoSlot 크기가 바뀌면 여기도 같이 바꿀 것.
+    private const double TargetAspectRatio = 242.0 / 323.0;
 
     private readonly string? _preferredDeviceName;
+    private readonly bool _mirrorCapturedPhoto;
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
 
     // 장치가 없거나 오류가 나면 이 Mock에 그대로 위임한다 — "사진은 Mock처럼 대체 그림"을
@@ -53,12 +57,20 @@ public class WebcamCameraService : ICameraService
     public event EventHandler<BitmapSource>? FrameArrived;
 
     /// <param name="preferredDeviceName">
-    /// 아직 설정 파일이 없어(09_결정필요사항.md §3-4) 지금은 호출자가 직접 넘겨줄 때만 쓰인다.
+    /// 설정 파일의 카메라 항목(FLOWLAB-175, kids_license.Core.Settings.CameraSettings.DeviceName).
     /// null이면 적외선(Windows Hello류)으로 보이는 장치를 뺀 첫 번째 카메라를 쓴다.
     /// </param>
-    public WebcamCameraService(string? preferredDeviceName = null)
+    /// <param name="mirrorCapturedPhoto">
+    /// 저장되는 사진까지 좌우 반전할지. 미리보기 거울 모드와는 별개 설정이다
+    /// (09_결정필요사항.md §4-8 당시엔 "화면은 거울, 인쇄는 반전 없이"가 기본값이었는데,
+    /// FLOWLAB-175에서 둘 다 설정 항목으로 분리했다 — 기본값은 그 결정을 그대로 따라
+    /// false). 미리보기 거울은 이 서비스가 아니라 View 쪽(FlowDirection)이 담당한다 —
+    /// PhotoShootViewModel.MirrorPreview 주석 참고.
+    /// </param>
+    public WebcamCameraService(string? preferredDeviceName = null, bool mirrorCapturedPhoto = false)
     {
         _preferredDeviceName = preferredDeviceName;
+        _mirrorCapturedPhoto = mirrorCapturedPhoto;
     }
 
     public async Task OpenAsync()
@@ -140,7 +152,7 @@ public class WebcamCameraService : ICameraService
 
         try
         {
-            return CropToPortraitPng(snapshot);
+            return CropToPortraitPng(snapshot, _mirrorCapturedPhoto);
         }
         catch (Exception ex)
         {
@@ -169,7 +181,7 @@ public class WebcamCameraService : ICameraService
 
             _device = null;
             lock (_latestFrameLock) _latestFrameBytes = null;
-            // 다음 발급 때는 다시 꽂혀 있을 수 있으니 매번 새로 찾는다(뽑혔다 꽂힌 경우 복구).
+            // 다음에 열 때는 다시 꽂혀 있을 수 있으니 매번 새로 찾는다(뽑혔다 꽂힌 경우 복구).
             _unavailable = false;
         }
         finally
@@ -224,9 +236,9 @@ public class WebcamCameraService : ICameraService
         return bitmap;
     }
 
-    private static byte[] CropToPortraitPng(byte[] rawImageBytes)
+    private static byte[] CropToPortraitPng(byte[] rawImageBytes, bool mirror)
     {
-        var source = DecodeFrozen(rawImageBytes);
+        BitmapSource source = DecodeFrozen(rawImageBytes);
 
         int srcW = source.PixelWidth, srcH = source.PixelHeight;
         int cropW, cropH;
@@ -243,7 +255,19 @@ public class WebcamCameraService : ICameraService
 
         var x = (srcW - cropW) / 2;
         var y = (srcH - cropH) / 2;
-        var cropped = new CroppedBitmap(source, new Int32Rect(x, y, cropW, cropH));
+        BitmapSource cropped = new CroppedBitmap(source, new Int32Rect(x, y, cropW, cropH));
+
+        // 저장 사진 반전은 미리보기와 다른 코드 경로다 — 미리보기 거울은 Image.FlowDirection으로
+        // 화면에서만 뒤집고(실제 카메라로 검증한 이유는 PhotoShootViewModel 주석 참고),
+        // 여기는 완전히 디코딩·크롭된 비트맵을 TransformedBitmap으로 직접 뒤집는다. Stretch
+        // 계산이 끼어들 여지가 없는 단순 픽셀 변환이라 그 버그가 재현될 길이 없다.
+        if (mirror)
+        {
+            // System.Windows.Media를 통째로 using하면 FlashCap.PixelFormats와 이름이
+            // 겹치는 System.Windows.Media.PixelFormats 때문에 위 PixelFormats.Unknown이
+            // 모호해진다 — 여기서만 전체 이름으로 쓴다.
+            cropped = new TransformedBitmap(cropped, new System.Windows.Media.ScaleTransform(-1, 1));
+        }
 
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(cropped));

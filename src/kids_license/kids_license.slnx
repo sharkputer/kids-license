@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="kids_license/kids_license.csproj" />
+  <Project Path="kids_license.Core/kids_license.Core.csproj" />
+  <Project Path="kids_license_config/kids_license_config.csproj" />
 </Solution>

@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  설치 화면 문구 중 일부만 바꾼다. 나머지(버튼 등)는 WiX가 제공하는 한국어 번역을 그대로 쓴다.
-  기본 문구가 "사용권 계약을 읽어 주십시오"인데 우리 License.rtf는 법적 계약서가 아니라
-  "어디에 깔리고 어떻게 지우는지" 안내문이라, 제목이 내용과 어긋나 보여서 바꿨다.
+  이 파일은 두 가지 용도를 같이 쓴다(둘 다 "ko-KR로 빌드할 때 비는 문자열을 채운다"는
+  점은 같아서 파일을 나누지 않았다):
+
+  1) 설치 화면 문구 중 일부만 바꾼다(WixUI 쪽). 나머지(버튼 등)는 WiX가 제공하는 한국어
+     번역을 그대로 쓴다. 기본 문구가 "사용권 계약을 읽어 주십시오"인데 우리 License.rtf는
+     법적 계약서가 아니라 "어디에 깔리고 어떻게 지우는지" 안내문이라, 제목이 내용과
+     어긋나 보여서 바꿨다.
+
+  2) WixToolset.Util.wixext(ProgramData 폴더 권한 설정용, FLOWLAB-175에서 추가)는 한국어
+     번역이 아예 없다 — ko-KR로 빌드하면 "로컬라이제이션 변수를 모름(WIX0102)" 오류가 난다.
+     설치 중 권한 설정이 실패하는 드문 경우에만 보이는 내부 오류 메시지라 정확한 번역보다
+     "빌드가 되는 것"이 중요해서, WiX 공식 en-us.wxl의 해당 세 문자열을 그대로 가져왔다
+     (원본: https://github.com/wixtoolset/wix/blob/main/src/ext/Util/wixlib/en-us.wxl).
 -->
 <WixLocalization Culture="ko-KR" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <!-- 1) WixUI 문구 교체 -->
   <String Id="WelcomeEulaDlgTitle" Overridable="yes" Value="{\WixUI_Font_Title}[ProductName] 설치" />
   <String Id="WelcomeEulaDlgLicenseAcceptedCheckBox" Overridable="yes" Value="위 내용을 확인했습니다(&amp;A)" />
+
+  <!-- 2) WixToolset.Util.wixext 한국어 번역 누락분 보충 -->
+  <String Id="msierrSecureObjectsFailedCreateSD" Overridable="yes" Value="Failed to create security descriptor for [3]\[4], system error: [2]" />
+  <String Id="msierrSecureObjectsFailedSet" Overridable="yes" Value="Failed to set security descriptor on object [3], system error: [2]" />
+  <String Id="msierrSecureObjectsUnknownType" Overridable="yes" Value="Unknown Object Type [3], system error: [2]" />
 </WixLocalization>

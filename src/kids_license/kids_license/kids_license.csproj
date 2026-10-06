@@ -17,12 +17,13 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="XamlAnimatedGif" Version="2.3.2" />
-    <!-- USB 웹캠 연동(FLOWLAB-138). Apache-2.0, 순수 C#/P-Invoke라 추가 네이티브 DLL이 없다
-         (self-contained 배포 용량에 거의 안 더해짐). 후보였던 OpenCvSharp4는 OpenCV 네이티브
-         DLL을 통째로 들고 와 이미 180MB대인 배포에 더 얹는 게 부담이었고, Windows.Media.Capture는
-         WinRT API라 TargetFramework를 Windows SDK 버전까지 못박아야 하고 WPF에서 CaptureElement를
-         못 써 프레임 리더를 직접 짜야 하는 위험이 있어 보류(Services/WebcamCameraService.cs 참고). -->
-    <PackageReference Include="FlashCap" Version="1.12.0" />
+  </ItemGroup>
+
+  <!-- 설정 항목 정의·읽기/저장, 카메라 서비스(FlashCap 포함)가 여기 있다(FLOWLAB-175).
+       kids_license_config(설정 프로그램)도 같은 프로젝트를 참조해 설정 항목과 카메라 코드를
+       그대로 같이 쓴다 — 두 exe가 서로 다른 항목/다른 카메라 구현을 보는 사고를 막기 위함. -->
+  <ItemGroup>
+    <ProjectReference Include="..\kids_license.Core\kids_license.Core.csproj" />
   </ItemGroup>
 
   <!-- 화면 배경 GIF 전체(와일드카드 — 화면 추가될 때마다 csproj 안 건드려도 됨). 리소스 파일은

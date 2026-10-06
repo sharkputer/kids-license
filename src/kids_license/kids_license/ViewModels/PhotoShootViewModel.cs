@@ -3,8 +3,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using kids_license.Core.Services;
 using kids_license.Models;
-using kids_license.Services;
 
 namespace kids_license.ViewModels;
 
@@ -46,17 +46,18 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
     // (09_결정필요사항.md §3-1, FLOWLAB-138에서 같이 고침).
     private bool _isDisposed;
 
-    // 미리보기만 좌우를 뒤집어 보여준다(거울 모드). 저장되는 사진은 반전하지 않는다
-    // (WebcamCameraService.CropToPortraitPng은 원본 그대로 자름). 디자이너 확인 전 임시
-    // 결정이라 값을 하나만 고치면 되게 상수로 뒀다(09_결정필요사항.md §4-8: "화면은 거울,
-    // 인쇄는 반전 없이").
-    public const bool MirrorPreview = true;
+    // 미리보기만 좌우를 뒤집어 보여준다(거울 모드). 저장되는 사진 반전은 별개 설정
+    // (WebcamCameraService의 mirrorCapturedPhoto). 설정 프로그램에서 바꿀 수 있는 값이라
+    // (FLOWLAB-175, kids_license.Core.Settings.CameraSettings.MirrorPreview) 더는 상수가
+    // 아니라 생성자로 받는다 — 기본값 true는 설정 항목의 기본값과 같다(09_결정필요사항.md
+    // §4-8: "화면은 거울, 인쇄는 반전 없이"가 처음 정한 기본값이었음).
+    private readonly bool _mirrorPreview;
 
     // ScaleTransform(RenderTransform)으로 구현했다가 Image의 Stretch=UniformToFill 계산이
     // 깨지는 걸 실제 카메라로 확인했다(박스를 거의 못 채우고 한쪽에 가느다란 띠만 보임 —
     // 2026-10-06 FLOWLAB-138 검증 중 발견). FlowDirection은 Arrange 이후 렌더링만 뒤집어서
     // Stretch 계산과 섞이지 않는 WPF의 표준적인 "이미지만 거울 반전" 방법이라 이걸로 바꿨다.
-    public FlowDirection PreviewFlowDirection => MirrorPreview ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+    public FlowDirection PreviewFlowDirection => _mirrorPreview ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
     // FlashCap은 배경 스레드에서 프레임마다(보통 15~30fps) 이벤트를 울린다. UI 스레드가
     // 이전 프레임 반영을 끝내기 전에 또 쌓이면 Dispatcher 큐가 밀릴 수 있어(배경 GIF 재생만으로도
@@ -79,10 +80,11 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool isCount3Active;
 
-    public PhotoShootViewModel(ICameraService camera, IssueSession session, Action onComplete, Action onGoHome)
+    public PhotoShootViewModel(ICameraService camera, IssueSession session, bool mirrorPreview, Action onComplete, Action onGoHome)
     {
         _camera = camera;
         _session = session;
+        _mirrorPreview = mirrorPreview;
         _onComplete = onComplete;
         _onGoHome = onGoHome;
 

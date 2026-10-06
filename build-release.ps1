@@ -5,11 +5,14 @@
 .DESCRIPTION
     이 스크립트 하나만 실행하면 아래 순서로 진행된다:
       1) dotnet publish  — .NET이 안 깔린 PC에서도 도는 self-contained win-x64 빌드
+                           (키오스크 kids_license + 설정 프로그램 kids_license_config,
+                           같은 폴더에 publish — FLOWLAB-175)
       2) zip 압축        — 설치 없이 폴더째 복사해 쓰는 포터블 배포본
       3) MSI 빌드        — 비개발자가 더블클릭으로 설치/제거하는 설치파일
 
     버전은 kids_license.csproj의 <Version> 한 곳에서만 읽는다. 거기만 고치면
-    exe 파일 버전, MSI의 ProductVersion, 산출물 파일명이 전부 따라온다.
+    exe 파일 버전, MSI의 ProductVersion, 산출물 파일명이 전부 따라온다
+    (kids_license_config.csproj가 빌드 시점에 그 값을 그대로 읽어가게 돼 있다).
 
     필요한 것은 .NET SDK와 인터넷(최초 1회 NuGet 복원)뿐이다.
     WiX를 PC에 따로 설치할 필요가 없다 — NuGet 패키지로 받아 쓴다.
@@ -20,9 +23,10 @@
 
 $ErrorActionPreference = "Stop"
 
-$repo       = $PSScriptRoot
-$csprojPath = Join-Path $repo "src\kids_license\kids_license\kids_license.csproj"
-$wixproj    = Join-Path $repo "src\kids_license\installer\installer.wixproj"
+$repo         = $PSScriptRoot
+$csprojPath   = Join-Path $repo "src\kids_license\kids_license\kids_license.csproj"
+$configCsproj = Join-Path $repo "src\kids_license\kids_license_config\kids_license_config.csproj"
+$wixproj      = Join-Path $repo "src\kids_license\installer\installer.wixproj"
 $manualPdf  = Join-Path $repo "doc\사용설명서\사용설명서.pdf"
 $dist       = Join-Path $repo "dist"
 $publishDir = Join-Path $dist "publish"
@@ -61,10 +65,20 @@ if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
 
 dotnet publish $csprojPath -c Release -r win-x64 --self-contained true -o $publishDir --nologo
-if ($LASTEXITCODE -ne 0) { Fail "dotnet publish 실패" }
+if ($LASTEXITCODE -ne 0) { Fail "dotnet publish 실패(키오스크)" }
 
 $exePath = Join-Path $publishDir "kids_license.exe"
 if (-not (Test-Path $exePath)) { Fail "publish 결과에 kids_license.exe가 없습니다." }
+
+# 설정 프로그램을 같은 폴더에 publish한다 — 둘 다 win-x64/net10.0-windows라 .NET 런타임
+# 파일(coreclr.dll 등)이 바이트 단위로 똑같아서 그냥 덮어써진다. 그래서 두 exe를 한 폴더에
+# 같이 넣어도 용량은 kids_license_config 고유 파일(exe/dll/pdb, 수백KB대) 만큼만 늘어난다
+# — "런타임 공유로 용량이 거의 안 늘어나는지" 확인은 아래 결과 출력에서 눈으로 본다.
+dotnet publish $configCsproj -c Release -r win-x64 --self-contained true -o $publishDir --nologo
+if ($LASTEXITCODE -ne 0) { Fail "dotnet publish 실패(설정 프로그램)" }
+
+$configExePath = Join-Path $publishDir "kids_license_config.exe"
+if (-not (Test-Path $configExePath)) { Fail "publish 결과에 kids_license_config.exe가 없습니다." }
 
 # 배경 GIF와 폰트는 exe 옆 Assets 폴더에 '실제 파일'로 있어야 한다
 # (코드가 pack://siteoforigin 경로로 읽기 때문에, 빠지면 화면이 빈 채로 뜬다).
@@ -113,7 +127,9 @@ Write-Host "완료" -ForegroundColor Green
 Write-Host ("  {0,-42} {1}" -f "$name.zip", (MB $zipPath))
 Write-Host ("  {0,-42} {1}" -f "$name.msi", (MB $msiPath))
 Write-Host ("  {0,-42} {1}" -f (Split-Path $distPdf -Leaf), (MB $distPdf))
-Write-Host ("  {0,-42} {1:N0} MB" -f "publish\ (중간 산출물)", ((Get-ChildItem $publishDir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB))
+Write-Host ("  {0,-42} {1:N0} MB" -f "publish\ (중간 산출물, 두 exe 합쳐서)", ((Get-ChildItem $publishDir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB))
+Write-Host ("  {0,-42} {1}" -f "  ㄴ kids_license.exe", (MB $exePath))
+Write-Host ("  {0,-42} {1}" -f "  ㄴ kids_license_config.exe", (MB $configExePath))
 Write-Host ""
 Write-Host "  위 세 파일이 $dist 에 있습니다. 릴리스에는 zip·msi·pdf를 올리면 됩니다."
 Write-Host "  (publish\ 는 만드는 과정에서 생긴 중간 폴더라 올리지 않습니다.)"

@@ -3,14 +3,14 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace kids_license.Services;
+namespace kids_license.Core.Services;
 
 /// <summary>
 /// 실제 카메라 대신 촬영 순번이 보이는 placeholder 이미지를 만들어 돌려주는 Mock.
 /// PhotoSelect에서 사진 3장을 눈으로 구분할 수 있어야 해서 빈 배열 대신 실제 이미지를 생성한다.
 ///
 /// 실제 카메라는 WebcamCameraService가 맡는다(FLOWLAB-138). 이 클래스는 지금도 두 군데서
-/// 쓰인다 — (1) 카메라가 없는 개발 PC에서 MainViewModel이 직접 쓸 때, (2) WebcamCameraService가
+/// 쓰인다 — (1) 카메라가 없는 개발 PC에서 직접 쓸 때, (2) WebcamCameraService가
 /// 장치를 못 찾거나 오류가 나면 내부적으로 이 클래스에 위임(합성)할 때. 그래서 미리보기
 /// 이벤트는 실제로 올리지 않아도 된다 — 어느 쪽이든 쓰는 곳에서 "미리보기 없음 = 카메라 자리에
 /// 기존 placeholder 상자가 그대로 보임"으로 이미 처리돼 있다.

@@ -47,6 +47,9 @@
     <!-- 설치 마법사 화면(WixUI). 이게 없으면 더블클릭해도 창이 전혀 안 뜨고 조용히 끝나서
          설치하는 사람이 성공했는지 알 수 없다. -->
     <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <!-- %ProgramData%\kids_license 폴더를 만들고 일반 사용자도 쓸 수 있게 권한을 주는
+         util:PermissionEx가 여기 있다(FLOWLAB-175 — 설정 파일 위치). -->
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
   </ItemGroup>
 
   <ItemGroup>

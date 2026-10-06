@@ -1,10 +1,14 @@
 using System.Windows.Media.Imaging;
 
-namespace kids_license.Services;
+namespace kids_license.Core.Services;
 
 /// <summary>
 /// 카메라 연동. 처음엔 "촬영 1회 = 이미지 바이트 1개"만 있었는데(Mock 시절), 실제 USB
 /// 웹캠을 붙이면서(FLOWLAB-138) 미리보기·열기/닫기 수명주기가 필요해져 넓혔다.
+///
+/// 설정 프로그램(FLOWLAB-175)을 만들며 kids_license 프로젝트에서 이 파일 그대로 옮겨왔다 —
+/// 설정 프로그램의 카메라 탭도 똑같이 "장치 열고 미리보기 받기"가 필요해서, 다시 짜지 않고
+/// 이미 검증된 구현을 키오스크·설정 프로그램 둘 다 그대로 쓴다.
 /// </summary>
 public interface ICameraService
 {
