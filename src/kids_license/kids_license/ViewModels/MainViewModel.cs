@@ -1,6 +1,9 @@
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using kids_license.Core.Logging;
 using kids_license.Core.Services;
 using kids_license.Core.Settings;
+using kids_license.Core.Storage;
 using kids_license.Models;
 using kids_license.Services;
 
@@ -13,6 +16,10 @@ namespace kids_license.ViewModels;
 /// </summary>
 public partial class MainViewModel : ObservableObject
 {
+    // 문서(14_로그와_데이터보관.md §4)에 못박힌 값은 없음 — 종일 켜 둘 키오스크라 디스크
+    // 상태를 과하지 않게 자주 보는 정도로 정함. 대기 화면일 때만 실제로 정리를 돈다.
+    private static readonly TimeSpan RetentionCheckInterval = TimeSpan.FromMinutes(10);
+
     private readonly ICouponAcceptorService _couponAcceptor = new MockCouponAcceptorService();
     // 실제 USB 웹캠 연동(FLOWLAB-138), 장치·거울 설정은 settings.json에서 옴(FLOWLAB-175).
     // 카메라 없는 개발 PC에서 테스트하려면 이 한 줄만 new MockCameraService()로 되돌리면 된다
@@ -23,6 +30,11 @@ public partial class MainViewModel : ObservableObject
     private readonly ICardPrinterService _printer = new MockCardPrinterService();
     private readonly IssueSession _session = new();
     private readonly KioskSettings _settings;
+    private readonly DispatcherTimer _retentionTimer;
+
+    // 화면 전환 로그·발급 요약 줄을 남기려면 "어디서 왔는지"가 필요한데 CommunityToolkit의
+    // On<Prop>Changed(value)는 새 값만 준다 — 직접 이전 상태를 들고 있는다.
+    private KioskState _previousState = KioskState.Waiting;
 
     [ObservableProperty]
     private KioskState currentState = KioskState.Waiting;
@@ -35,6 +47,14 @@ public partial class MainViewModel : ObservableObject
         _settings = settings;
         _camera = new WebcamCameraService(settings.Camera.DeviceName, settings.Camera.MirrorCapturedPhoto);
         currentPageViewModel = CreatePageViewModel(CurrentState);
+
+        _retentionTimer = new DispatcherTimer { Interval = RetentionCheckInterval };
+        _retentionTimer.Tick += (_, _) =>
+        {
+            // 손님이 쓰는 중에는 정리를 돌리지 않는다(14_로그와_데이터보관.md §4).
+            if (CurrentState == KioskState.Waiting) RetentionRunner.RunInBackground();
+        };
+        _retentionTimer.Start();
     }
 
     /// <summary>
@@ -50,7 +70,42 @@ public partial class MainViewModel : ObservableObject
         // 화면을 벗어나며 버리는 이전 ViewModel이 이벤트 구독 등을 갖고 있으면 여기서 해제한다
         // (CouponInsertViewModel 참고) — 화면 재진입마다 핸들러가 쌓이는 걸 막기 위함.
         if (CurrentPageViewModel is IDisposable disposable) disposable.Dispose();
+
+        KioskLog.Info($"화면 전환 {_previousState} -> {value}", _session.IssueNumber);
+
+        // 발급 한 건이 끝날 때(완료·중단·인쇄 실패) 요약 줄을 남긴다 — CreatePageViewModel이
+        // Waiting으로 들어가며 _session.Reset()을 부르기 전에 먼저 기록해야 한다.
+        if (value == KioskState.Waiting && _previousState != KioskState.Waiting)
+        {
+            RecordIssueSummaryIfNeeded(_previousState);
+        }
+
         CurrentPageViewModel = CreatePageViewModel(value);
+        _previousState = value;
+    }
+
+    private void RecordIssueSummaryIfNeeded(KioskState fromState)
+    {
+        if (_session.IssueNumber is not { } issueNumber) return; // 쿠폰 인식 전에 중단된 경우 — 발급이 시작되지 않음
+
+        var result = fromState switch
+        {
+            KioskState.Complete => IssueResult.Completed,
+            KioskState.PrintError => IssueResult.PrintFailed,
+            _ => IssueResult.Aborted,
+        };
+
+        var issuedAt = _session.IssuedAt ?? DateTime.Now;
+        var photoFolder = StoragePaths.ResolvePhotoDirectory(issuedAt, out _);
+
+        IssueRecorder.Record(new IssueRecord(
+            issueNumber,
+            issuedAt,
+            _session.Name,
+            _session.PhotoFileNames,
+            _session.SelectedPhotoIndex >= 0 ? _session.SelectedPhotoIndex + 1 : null,
+            photoFolder,
+            result));
     }
 
     private object CreatePageViewModel(KioskState state) => state switch
@@ -63,6 +118,7 @@ public partial class MainViewModel : ObservableObject
             onAccepted: () =>
             {
                 _session.Start();
+                _session.IssueNumber = IssueNumberGenerator.Next();
                 CurrentState = KioskState.CouponAccepted;
             },
             onRejected: () => CurrentState = KioskState.CouponFail,

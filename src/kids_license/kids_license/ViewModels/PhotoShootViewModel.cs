@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using kids_license.Core.Services;
+using kids_license.Core.Storage;
 using kids_license.Models;
 
 namespace kids_license.ViewModels;
@@ -104,10 +105,17 @@ public partial class PhotoShootViewModel : ObservableObject, IDisposable
 
         if (_nextTickIsShutter)
         {
-            var photo = await _camera.CapturePhotoAsync();
+            var captured = await _camera.CapturePhotoAsync();
             if (_isDisposed) return; // 화면을 떠난 뒤 돌아온 결과는 버린다 — 위 _isDisposed 설명 참고
 
-            _session.Photos.Add(photo);
+            _session.Photos.Add(captured.DisplayPng);
+
+            // 원본(자르기 전, 거울 반전 없음)은 뒤에서 저장한다(FLOWLAB-179) — 파일 이름은
+            // 지금 정해서 발급 요약 줄에 바로 쓸 수 있게 하고, 실제 디스크 쓰기(BMP 기준 장당
+            // 6MB대)는 백그라운드 Task가 맡아 셔터 간격(7.23초)을 밀어내지 않는다.
+            var fileName = PhotoArchiveService.ArchiveInBackground(
+                captured.RawFrame, _session.IssueNumber, CurrentShot, _session.IssuedAt ?? DateTime.Now);
+            _session.PhotoFileNames.Add(fileName);
 
             if (CurrentShot >= TotalShots)
             {

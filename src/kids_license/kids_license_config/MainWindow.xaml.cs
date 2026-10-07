@@ -25,6 +25,11 @@ public partial class MainWindow : Window
             await ViewModel.ActivateCameraPreviewAsync();
         else
             await ViewModel.DeactivateCameraPreviewAsync();
+
+        // "데이터 보관" 탭(인덱스 2)을 열 때마다 드라이브 사용률·누적 크기 등을 다시 읽는다 —
+        // 폴더 경로를 바꾼 뒤 다시 들어오면 최신 값을 보여줘야 하므로.
+        if (Tabs.SelectedIndex == 2)
+            ViewModel.RefreshStorageStatusCommand.Execute(null);
     }
 
     protected override async void OnContentRendered(EventArgs e)

@@ -23,4 +23,13 @@ public class KioskSettings
     public CameraSettings Camera { get; set; } = new();
 
     public ScreenSettings Screen { get; set; } = new();
+
+    /// <summary>실행 로그·발급 기록(CSV) 저장 위치(FLOWLAB-179).</summary>
+    public LogSettings Log { get; set; } = new();
+
+    /// <summary>촬영 원본 저장 위치·형식(FLOWLAB-179).</summary>
+    public PhotoStorageSettings PhotoStorage { get; set; } = new();
+
+    /// <summary>오래된 로그·사진을 지우는 기준(FLOWLAB-179).</summary>
+    public RetentionSettings Retention { get; set; } = new();
 }

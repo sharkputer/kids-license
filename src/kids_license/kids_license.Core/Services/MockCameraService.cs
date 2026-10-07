@@ -37,10 +37,13 @@ public class MockCameraService : ICameraService
 
     private int _shotCount;
 
-    public Task<byte[]> CapturePhotoAsync()
+    public Task<CapturedPhoto> CapturePhotoAsync()
     {
         var index = _shotCount++;
-        return Task.FromResult(CreatePlaceholder(index));
+        var bytes = CreatePlaceholder(index);
+        // 실제 카메라 원본이 없으니 같은 placeholder를 "원본"으로도 돌려준다 — 보관 파이프라인이
+        // 실제 장치 유무와 무관하게 항상 동작하게(호출부가 null 분기를 따로 만들 필요 없음).
+        return Task.FromResult(new CapturedPhoto(bytes, ImageDecoding.DecodeFrozen(bytes)));
     }
 
     private static byte[] CreatePlaceholder(int index)

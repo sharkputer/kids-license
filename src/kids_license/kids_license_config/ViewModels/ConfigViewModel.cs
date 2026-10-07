@@ -6,8 +6,10 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using kids_license.Core.Logging;
 using kids_license.Core.Services;
 using kids_license.Core.Settings;
+using kids_license.Core.Storage;
 
 namespace kids_license_config.ViewModels;
 
@@ -79,6 +81,80 @@ public partial class ConfigViewModel : ObservableObject
 
     private int _completeScreenSeconds = 3;
 
+    // -------------------------------------------------------------- 데이터 보관 탭(FLOWLAB-179)
+
+    public string[] DateFolderFormatPresets => DateFolderFormatter.CommonPresets;
+
+    [ObservableProperty]
+    private string logBaseFolder = LogSettings.DefaultBaseFolder;
+
+    [ObservableProperty]
+    private string logDateFolderFormatText = new LogSettings().DateFolderFormat;
+
+    [ObservableProperty]
+    private string? logDateFolderFormatError;
+
+    [ObservableProperty]
+    private string logDateFolderPreview = string.Empty;
+
+    [ObservableProperty]
+    private string logFolderWritableText = string.Empty;
+
+    [ObservableProperty]
+    private string photoBaseFolder = PhotoStorageSettings.DefaultBaseFolder;
+
+    [ObservableProperty]
+    private string photoDateFolderFormatText = new PhotoStorageSettings().DateFolderFormat;
+
+    [ObservableProperty]
+    private string? photoDateFolderFormatError;
+
+    [ObservableProperty]
+    private string photoDateFolderPreview = string.Empty;
+
+    [ObservableProperty]
+    private string photoFolderWritableText = string.Empty;
+
+    [ObservableProperty]
+    private bool isPhotoFormatBmp = true;
+
+    [ObservableProperty]
+    private bool isPhotoFormatPng;
+
+    [ObservableProperty]
+    private bool isPhotoFormatJpeg;
+
+    [ObservableProperty]
+    private string photoFormatSizeText = string.Empty;
+
+    [ObservableProperty]
+    private string retentionThresholdPercentText = new RetentionSettings().ThresholdPercent.ToString();
+
+    [ObservableProperty]
+    private string? retentionThresholdPercentError;
+
+    [ObservableProperty]
+    private string retentionCleanupUnitDaysText = new RetentionSettings().CleanupUnitDays.ToString();
+
+    [ObservableProperty]
+    private string? retentionCleanupUnitDaysError;
+
+    [ObservableProperty]
+    private string storageStatusText = string.Empty;
+
+    [ObservableProperty]
+    private string lastCleanupResultText = "아직 정리한 적 없음";
+
+    private string _logDateFolderFormatNormalized = new LogSettings().DateFolderFormat;
+    private string _photoDateFolderFormatNormalized = new PhotoStorageSettings().DateFolderFormat;
+    private int _retentionThresholdPercent = new RetentionSettings().ThresholdPercent;
+    private int _retentionCleanupUnitDays = new RetentionSettings().CleanupUnitDays;
+    private bool _hasMeasuredPhotoFormatSize;
+
+    /// <summary>디스크에 마지막으로 저장(또는 로드)된 설정 — Save()가 이것과 새 값을 비교해
+    /// "무엇을 무엇에서 무엇으로" 바꿨는지 로그에 남긴다(14_로그와_데이터보관.md §3).</summary>
+    private KioskSettings _loadedSettings = new();
+
     /// <summary>XAML에서 StatusMessage의 글자색으로 바인딩한다 — Warning(주황·빨강 계열)과
     /// Success(초록)를 색으로도 구분해야 "문제가 있다"는 게 한눈에 보인다.</summary>
     public Brush StatusMessageBrush => StatusMessageSeverity switch
@@ -109,6 +185,7 @@ public partial class ConfigViewModel : ObservableObject
         {
             var settings = SettingsStore.Load(out var warnings, out var settingsFileExisted);
             foreach (var w in warnings) Debug.WriteLine($"[Settings] {w}");
+            _loadedSettings = settings;
 
             SelectedCameraDeviceName = settings.Camera.DeviceName ?? AutoDeviceLabel;
             MirrorPreview = settings.Camera.MirrorPreview;
@@ -117,6 +194,27 @@ public partial class ConfigViewModel : ObservableObject
             _completeScreenSeconds = settings.Screen.CompleteScreenSeconds;
             IsWindowedMode = settings.Screen.Mode == ScreenMode.Windowed;
             IsFullscreenMode = settings.Screen.Mode == ScreenMode.Fullscreen;
+
+            LogBaseFolder = settings.Log.BaseFolder;
+            LogDateFolderFormatText = settings.Log.DateFolderFormat;
+            _logDateFolderFormatNormalized = settings.Log.DateFolderFormat;
+            PhotoBaseFolder = settings.PhotoStorage.BaseFolder;
+            PhotoDateFolderFormatText = settings.PhotoStorage.DateFolderFormat;
+            _photoDateFolderFormatNormalized = settings.PhotoStorage.DateFolderFormat;
+            IsPhotoFormatBmp = settings.PhotoStorage.Format == PhotoImageFormat.Bmp;
+            IsPhotoFormatPng = settings.PhotoStorage.Format == PhotoImageFormat.Png;
+            IsPhotoFormatJpeg = settings.PhotoStorage.Format == PhotoImageFormat.Jpeg;
+            RetentionThresholdPercentText = settings.Retention.ThresholdPercent.ToString();
+            _retentionThresholdPercent = settings.Retention.ThresholdPercent;
+            RetentionCleanupUnitDaysText = settings.Retention.CleanupUnitDays.ToString();
+            _retentionCleanupUnitDays = settings.Retention.CleanupUnitDays;
+            RefreshLogFolderStatus();
+            RefreshPhotoFolderStatus();
+            UpdatePhotoFormatSizeText();
+
+            // 로그·사진 저장 위치를 KioskLog/PhotoArchiveService가 보게 한다 — "설정 프로그램에서
+            // 바뀐 값" 로그(OnXxxChanged 각 핸들러)도 이 설정 기준으로 남는다.
+            StorageContext.Configure(settings);
 
             // 파일이 없는 것(첫 실행)은 정상 상황이라 경고로 세지 않는다 — 실제 문제(파일이
             // 깨짐, 값이 범위 밖)가 있을 때만 주황·빨강으로, 어떤 항목이 왜 바뀌었는지
@@ -149,6 +247,28 @@ public partial class ConfigViewModel : ObservableObject
             CompleteScreenSecondsError = null;
             IsWindowedMode = defaults.Screen.Mode == ScreenMode.Windowed;
             IsFullscreenMode = defaults.Screen.Mode == ScreenMode.Fullscreen;
+
+            LogBaseFolder = defaults.Log.BaseFolder;
+            LogDateFolderFormatText = defaults.Log.DateFolderFormat;
+            _logDateFolderFormatNormalized = defaults.Log.DateFolderFormat;
+            LogDateFolderFormatError = null;
+            PhotoBaseFolder = defaults.PhotoStorage.BaseFolder;
+            PhotoDateFolderFormatText = defaults.PhotoStorage.DateFolderFormat;
+            _photoDateFolderFormatNormalized = defaults.PhotoStorage.DateFolderFormat;
+            PhotoDateFolderFormatError = null;
+            IsPhotoFormatBmp = defaults.PhotoStorage.Format == PhotoImageFormat.Bmp;
+            IsPhotoFormatPng = defaults.PhotoStorage.Format == PhotoImageFormat.Png;
+            IsPhotoFormatJpeg = defaults.PhotoStorage.Format == PhotoImageFormat.Jpeg;
+            RetentionThresholdPercentText = defaults.Retention.ThresholdPercent.ToString();
+            _retentionThresholdPercent = defaults.Retention.ThresholdPercent;
+            RetentionThresholdPercentError = null;
+            RetentionCleanupUnitDaysText = defaults.Retention.CleanupUnitDays.ToString();
+            _retentionCleanupUnitDays = defaults.Retention.CleanupUnitDays;
+            RetentionCleanupUnitDaysError = null;
+            RefreshLogFolderStatus();
+            RefreshPhotoFolderStatus();
+            UpdatePhotoFormatSizeText();
+
             SetStatus("기본값으로 되돌렸습니다. 저장을 눌러야 실제로 적용됩니다.", StatusSeverity.Info);
         }
         finally
@@ -162,20 +282,38 @@ public partial class ConfigViewModel : ObservableObject
 
     // -------------------------------------------------------------- 저장
 
-    private bool IsValid => CompleteScreenSecondsError == null;
+    private bool IsValid =>
+        CompleteScreenSecondsError == null &&
+        LogDateFolderFormatError == null &&
+        PhotoDateFolderFormatError == null &&
+        RetentionThresholdPercentError == null &&
+        RetentionCleanupUnitDaysError == null;
 
     [RelayCommand(CanExecute = nameof(IsValid))]
     private void Save()
     {
-        SettingsStore.Save(BuildSettings());
+        if (!ConfirmIfOverRetentionLimit()) return;
+
+        var settings = BuildSettings();
+        SettingsStore.Save(settings);
+        StorageContext.Configure(settings);
+        LogSettingsChanges(_loadedSettings, settings);
+        _loadedSettings = settings;
         IsDirty = false;
         SetStatus($"저장했습니다 ({SettingsStore.SettingsPath}).", StatusSeverity.Success);
+        RefreshStorageStatus();
     }
 
     [RelayCommand(CanExecute = nameof(IsValid))]
     private async Task SaveAndRun()
     {
-        SettingsStore.Save(BuildSettings());
+        if (!ConfirmIfOverRetentionLimit()) return;
+
+        var settings = BuildSettings();
+        SettingsStore.Save(settings);
+        StorageContext.Configure(settings);
+        LogSettingsChanges(_loadedSettings, settings);
+        _loadedSettings = settings;
         IsDirty = false;
 
         await DeactivateCameraPreviewAsync();
@@ -209,7 +347,74 @@ public partial class ConfigViewModel : ObservableObject
             CompleteScreenSeconds = _completeScreenSeconds,
             Mode = IsFullscreenMode ? ScreenMode.Fullscreen : ScreenMode.Windowed,
         },
+        Log = new LogSettings
+        {
+            BaseFolder = LogBaseFolder,
+            DateFolderFormat = _logDateFolderFormatNormalized,
+        },
+        PhotoStorage = new PhotoStorageSettings
+        {
+            BaseFolder = PhotoBaseFolder,
+            DateFolderFormat = _photoDateFolderFormatNormalized,
+            Format = IsPhotoFormatPng ? PhotoImageFormat.Png : IsPhotoFormatJpeg ? PhotoImageFormat.Jpeg : PhotoImageFormat.Bmp,
+        },
+        Retention = new RetentionSettings
+        {
+            ThresholdPercent = _retentionThresholdPercent,
+            CleanupUnitDays = _retentionCleanupUnitDays,
+        },
     };
+
+    /// <summary>
+    /// 저장할 때 저장 드라이브가 이미 적치 한계를 넘었는지 검사한다(14_로그와_데이터보관.md §5)
+    /// — 넘었으면 "지금 저장하면 ○월 ○일 것까지 지워집니다"를 보여주고 계속할지 묻는다.
+    /// </summary>
+    private bool ConfirmIfOverRetentionLimit()
+    {
+        var service = new RetentionService();
+        var kinds = new (string Folder, string Label)[] { (LogBaseFolder, "로그"), (PhotoBaseFolder, "사진") };
+        // 같은 드라이브면 묶어서 미리보기 — 로그·사진이 한 드라이브에 있을 때 "로그: ...",
+        // "사진: ..."을 따로 보여주면 실제로는 같이 지워질 날짜를 둘로 나눠 말하는 셈이 된다.
+        var previews = service.PreviewCleanupKinds(kinds, _retentionThresholdPercent, _retentionCleanupUnitDays);
+
+        if (previews.Count == 0) return true;
+
+        var messages = previews.Select(p =>
+        {
+            var label = string.Join("+", p.Labels);
+            return p.Result.DeletedThroughDate == null
+                ? $"{label}: 이미 적치 한계를 넘었지만 지울 수 있는(오늘 이전) 파일이 없습니다."
+                : $"{label}: 지금 저장하면 {p.Result.DeletedThroughDate:yyyy-MM-dd}까지 {p.Result.DeletedFileCount}개 파일이 정리됩니다.";
+        });
+
+        var result = MessageBox.Show(
+            string.Join("\n", messages) + "\n\n그래도 저장할까요?",
+            "어린이 운전면허발급기 설정", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        return result == MessageBoxResult.Yes;
+    }
+
+    /// <summary>무엇을 무엇에서 무엇으로 바꿨는지 실행 로그에 남긴다(14_로그와_데이터보관.md §3
+    /// "설정 프로그램에서 바뀐 값"). 바뀐 항목이 없으면 아무것도 안 남긴다.</summary>
+    private static void LogSettingsChanges(KioskSettings oldS, KioskSettings newS)
+    {
+        void Diff(string name, string oldVal, string newVal)
+        {
+            if (oldVal != newVal) KioskLog.Info($"설정 프로그램에서 변경: {name} {oldVal} -> {newVal}");
+        }
+
+        Diff("카메라.사용할 장치", oldS.Camera.DeviceName ?? "자동", newS.Camera.DeviceName ?? "자동");
+        Diff("카메라.미리보기 거울", oldS.Camera.MirrorPreview.ToString(), newS.Camera.MirrorPreview.ToString());
+        Diff("카메라.저장 사진 거울", oldS.Camera.MirrorCapturedPhoto.ToString(), newS.Camera.MirrorCapturedPhoto.ToString());
+        Diff("화면.완료 대기시간(초)", oldS.Screen.CompleteScreenSeconds.ToString(), newS.Screen.CompleteScreenSeconds.ToString());
+        Diff("화면.모드", oldS.Screen.Mode.ToString(), newS.Screen.Mode.ToString());
+        Diff("로그.기본 폴더", oldS.Log.BaseFolder, newS.Log.BaseFolder);
+        Diff("로그.날짜 폴더 형식", oldS.Log.DateFolderFormat, newS.Log.DateFolderFormat);
+        Diff("사진.기본 폴더", oldS.PhotoStorage.BaseFolder, newS.PhotoStorage.BaseFolder);
+        Diff("사진.날짜 폴더 형식", oldS.PhotoStorage.DateFolderFormat, newS.PhotoStorage.DateFolderFormat);
+        Diff("사진.저장 형식", oldS.PhotoStorage.Format.ToString(), newS.PhotoStorage.Format.ToString());
+        Diff("정리.적치 한계(%)", oldS.Retention.ThresholdPercent.ToString(), newS.Retention.ThresholdPercent.ToString());
+        Diff("정리.정리 단위(일)", oldS.Retention.CleanupUnitDays.ToString(), newS.Retention.CleanupUnitDays.ToString());
+    }
 
     // -------------------------------------------------------------- 속성 변경 -> dirty 표시 + 유효성 검사
 
@@ -266,6 +471,272 @@ public partial class ConfigViewModel : ObservableObject
         IsDirty = true;
     }
 
+    // -------------------------------------------------------------- 데이터 보관 탭 속성 변경
+
+    partial void OnLogBaseFolderChanged(string value)
+    {
+        RefreshLogFolderStatus();
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAndRunCommand.NotifyCanExecuteChanged();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnLogDateFolderFormatTextChanged(string value)
+    {
+        var error = SettingsValidator.ValidateDateFolderFormat(value, out var normalized);
+        LogDateFolderFormatError = error;
+        if (error == null) _logDateFolderFormatNormalized = normalized;
+        RefreshLogFolderStatus();
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAndRunCommand.NotifyCanExecuteChanged();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnPhotoBaseFolderChanged(string value)
+    {
+        RefreshPhotoFolderStatus();
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAndRunCommand.NotifyCanExecuteChanged();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnPhotoDateFolderFormatTextChanged(string value)
+    {
+        var error = SettingsValidator.ValidateDateFolderFormat(value, out var normalized);
+        PhotoDateFolderFormatError = error;
+        if (error == null) _photoDateFolderFormatNormalized = normalized;
+        RefreshPhotoFolderStatus();
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAndRunCommand.NotifyCanExecuteChanged();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnIsPhotoFormatBmpChanged(bool value)
+    {
+        if (value) { IsPhotoFormatPng = false; IsPhotoFormatJpeg = false; }
+        UpdatePhotoFormatSizeText();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnIsPhotoFormatPngChanged(bool value)
+    {
+        if (value) { IsPhotoFormatBmp = false; IsPhotoFormatJpeg = false; }
+        UpdatePhotoFormatSizeText();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnIsPhotoFormatJpegChanged(bool value)
+    {
+        if (value) { IsPhotoFormatBmp = false; IsPhotoFormatPng = false; }
+        UpdatePhotoFormatSizeText();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnRetentionThresholdPercentTextChanged(string value)
+    {
+        if (int.TryParse(value, out var percent))
+        {
+            var error = SettingsValidator.ValidateRetentionThresholdPercent(percent);
+            RetentionThresholdPercentError = error;
+            if (error == null) _retentionThresholdPercent = percent;
+        }
+        else
+        {
+            RetentionThresholdPercentError = "숫자를 입력하세요";
+        }
+
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAndRunCommand.NotifyCanExecuteChanged();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnRetentionCleanupUnitDaysTextChanged(string value)
+    {
+        if (int.TryParse(value, out var days))
+        {
+            var error = SettingsValidator.ValidateRetentionCleanupUnitDays(days);
+            RetentionCleanupUnitDaysError = error;
+            if (error == null) _retentionCleanupUnitDays = days;
+        }
+        else
+        {
+            RetentionCleanupUnitDaysError = "숫자를 입력하세요";
+        }
+
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAndRunCommand.NotifyCanExecuteChanged();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    private void RefreshLogFolderStatus()
+    {
+        LogDateFolderPreview = LogDateFolderFormatError != null
+            ? "(형식을 확인하세요)"
+            : DateFolderFormatter.PreviewPath(LogBaseFolder, _logDateFolderFormatNormalized, DateTime.Now);
+        LogFolderWritableText = CheckWritable(LogBaseFolder);
+    }
+
+    private void RefreshPhotoFolderStatus()
+    {
+        PhotoDateFolderPreview = PhotoDateFolderFormatError != null
+            ? "(형식을 확인하세요)"
+            : DateFolderFormatter.PreviewPath(PhotoBaseFolder, _photoDateFolderFormatNormalized, DateTime.Now);
+        PhotoFolderWritableText = CheckWritable(PhotoBaseFolder);
+    }
+
+    /// <summary>"찾아보기 단추, 쓸 수 있는지 검사"(13_설정프로그램.md 표) — 저장을 막지는 않는다,
+    /// 지금 당장 못 써도 StoragePaths가 자동으로 ProgramData로 대체하기 때문.</summary>
+    private static string CheckWritable(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var probe = Path.Combine(folder, $".kids_license_write_test_{Guid.NewGuid():N}");
+            File.WriteAllText(probe, string.Empty);
+            File.Delete(probe);
+            return "쓸 수 있음";
+        }
+        catch (Exception ex)
+        {
+            return $"지금은 쓸 수 없음({ex.GetType().Name}) — 저장은 되고, 실제 사용 시 자동으로 대체 경로(ProgramData)를 씁니다";
+        }
+    }
+
+    private void UpdatePhotoFormatSizeText()
+    {
+        var format = IsPhotoFormatPng ? PhotoImageFormat.Png : IsPhotoFormatJpeg ? PhotoImageFormat.Jpeg : PhotoImageFormat.Bmp;
+
+        if (PreviewFrame == null)
+        {
+            PhotoFormatSizeText = format switch
+            {
+                PhotoImageFormat.Png => "추정치: 무압축 대비 절반 안팎 (카메라 탭을 열면 실제 값으로 바뀝니다)",
+                PhotoImageFormat.Jpeg => "추정치: 무압축 대비 10% 안팎 (카메라 탭을 열면 실제 값으로 바뀝니다)",
+                _ => "추정치: 1080p 한 장 약 6.2MB (카메라 탭을 열면 실제 값으로 바뀝니다)",
+            };
+            return;
+        }
+
+        try
+        {
+            var bytes = EncodeForMeasurement(PreviewFrame, format);
+            PhotoFormatSizeText = $"실측(연결된 카메라): {bytes / 1024.0 / 1024.0:F2}MB ({PreviewFrame.PixelWidth}x{PreviewFrame.PixelHeight})";
+        }
+        catch (Exception ex)
+        {
+            PhotoFormatSizeText = $"크기 측정 실패({ex.GetType().Name})";
+        }
+    }
+
+    private static long EncodeForMeasurement(BitmapSource frame, PhotoImageFormat format)
+    {
+        BitmapEncoder encoder = format switch
+        {
+            PhotoImageFormat.Png => new PngBitmapEncoder(),
+            PhotoImageFormat.Jpeg => new JpegBitmapEncoder { QualityLevel = 90 },
+            _ => new BmpBitmapEncoder(),
+        };
+        encoder.Frames.Add(BitmapFrame.Create(frame));
+        using var ms = new MemoryStream();
+        encoder.Save(ms);
+        return ms.Length;
+    }
+
+    [RelayCommand]
+    private void BrowseLogFolder()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { InitialDirectory = LogBaseFolder };
+        if (dialog.ShowDialog() == true) LogBaseFolder = dialog.FolderName;
+    }
+
+    [RelayCommand]
+    private void BrowsePhotoFolder()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { InitialDirectory = PhotoBaseFolder };
+        if (dialog.ShowDialog() == true) PhotoBaseFolder = dialog.FolderName;
+    }
+
+    [RelayCommand]
+    private void OpenLogFolder() => OpenFolderInExplorer(LogBaseFolder);
+
+    [RelayCommand]
+    private void OpenPhotoFolder() => OpenFolderInExplorer(PhotoBaseFolder);
+
+    private static void OpenFolderInExplorer(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[ConfigViewModel] 폴더 열기 실패({folder}) - {ex}");
+        }
+    }
+
+    [RelayCommand]
+    private void CleanupNow()
+    {
+        try
+        {
+            var service = new RetentionService();
+            var kinds = new (string Folder, string Label)[] { (LogBaseFolder, "로그"), (PhotoBaseFolder, "사진") };
+            var result = service.CleanupKinds(kinds, _retentionThresholdPercent, _retentionCleanupUnitDays);
+
+            LastCleanupResultText = result.DeletedFileCount == 0
+                ? $"{DateTime.Now:yyyy-MM-dd HH:mm} — 지울 게 없었습니다(적치 한계 아래)."
+                : $"{DateTime.Now:yyyy-MM-dd HH:mm} — {result.DeletedFileCount}개 지움" +
+                  $"({result.FreedBytes / 1024.0 / 1024.0:F1}MB 비움, {result.DeletedThroughDate:yyyy-MM-dd}까지).";
+            SetStatus(LastCleanupResultText, StatusSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"정리 중 오류: {ex.Message}", StatusSeverity.Warning);
+        }
+
+        RefreshStorageStatus();
+    }
+
+    [RelayCommand]
+    private void RefreshStorageStatus()
+    {
+        try
+        {
+            var usage = new DriveInfoUsageProvider();
+            var logUsage = Directory.Exists(LogBaseFolder) ? usage.GetUsedPercent(LogBaseFolder) : (double?)null;
+            var photoUsage = Directory.Exists(PhotoBaseFolder) ? usage.GetUsedPercent(PhotoBaseFolder) : (double?)null;
+            var totalBytes = RetentionService.ComputeTotalSize(LogBaseFolder) + RetentionService.ComputeTotalSize(PhotoBaseFolder);
+            var oldest = EarlierOf(RetentionService.FindOldestFileDate(LogBaseFolder), RetentionService.FindOldestFileDate(PhotoBaseFolder));
+            var newest = LaterOf(RetentionService.FindNewestFileDate(LogBaseFolder), RetentionService.FindNewestFileDate(PhotoBaseFolder));
+
+            StorageStatusText = string.Join("\n",
+                $"드라이브 사용률: 로그 {FormatPercent(logUsage)} / 사진 {FormatPercent(photoUsage)}",
+                $"누적 데이터 크기: {totalBytes / 1024.0 / 1024.0:F1}MB",
+                $"가장 오래된 파일 날짜: {oldest?.ToString("yyyy-MM-dd") ?? "-"}",
+                $"가장 최근 파일 날짜: {newest?.ToString("yyyy-MM-dd") ?? "-"}");
+        }
+        catch (Exception ex)
+        {
+            StorageStatusText = $"상태를 읽지 못함({ex.GetType().Name})";
+        }
+    }
+
+    private static string FormatPercent(double? percent) => percent == null ? "-" : $"{percent:F1}%";
+
+    private static DateTime? EarlierOf(DateTime? a, DateTime? b) => a == null ? b : b == null ? a : (a < b ? a : b);
+
+    private static DateTime? LaterOf(DateTime? a, DateTime? b) => a == null ? b : b == null ? a : (a > b ? a : b);
+
     // -------------------------------------------------------------- 카메라 탭 미리보기
 
     [RelayCommand]
@@ -304,6 +775,8 @@ public partial class ConfigViewModel : ObservableObject
         var camera = _camera;
         _camera = null;
         PreviewFrame = null;
+        _hasMeasuredPhotoFormatSize = false;
+        UpdatePhotoFormatSizeText(); // 카메라가 꺼졌으니 다시 추정치로 — 실측값을 계속 보여주면 오해할 수 있다
         await camera.CloseAsync();
     }
 
@@ -323,6 +796,15 @@ public partial class ConfigViewModel : ObservableObject
         {
             PreviewFrame = frame;
             _frameDispatchPending = false;
+
+            // 사진 저장 형식 크기는 프레임마다 다시 재지 않는다(3가지 형식을 전부 인코딩하는
+            // 비용이 있어) — 카메라를 열고 첫 프레임이 왔을 때 한 번이면 "연결된 카메라의
+            // 실제 한 장으로 잰 값"이라는 요구사항(13_설정프로그램.md §6)을 충분히 만족한다.
+            if (!_hasMeasuredPhotoFormatSize)
+            {
+                _hasMeasuredPhotoFormatSize = true;
+                UpdatePhotoFormatSizeText();
+            }
         });
     }
 }

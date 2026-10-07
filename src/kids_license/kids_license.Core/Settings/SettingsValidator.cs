@@ -1,3 +1,5 @@
+using kids_license.Core.Storage;
+
 namespace kids_license.Core.Settings;
 
 /// <summary>
@@ -13,6 +15,27 @@ public static class SettingsValidator
     {
         if (seconds < ScreenSettings.MinCompleteScreenSeconds || seconds > ScreenSettings.MaxCompleteScreenSeconds)
             return $"{ScreenSettings.MinCompleteScreenSeconds}~{ScreenSettings.MaxCompleteScreenSeconds} 사이여야 합니다";
+        return null;
+    }
+
+    /// <summary>날짜 폴더 형식 문자열 검사 — 통과하면 정규화된 값을 normalized에 담는다.</summary>
+    public static string? ValidateDateFolderFormat(string? format, out string normalized)
+    {
+        if (DateFolderFormatter.TryNormalize(format, out normalized, out var error)) return null;
+        return error;
+    }
+
+    public static string? ValidateRetentionThresholdPercent(int percent)
+    {
+        if (percent < RetentionSettings.MinThresholdPercent || percent > RetentionSettings.MaxThresholdPercent)
+            return $"{RetentionSettings.MinThresholdPercent}~{RetentionSettings.MaxThresholdPercent} 사이여야 합니다";
+        return null;
+    }
+
+    public static string? ValidateRetentionCleanupUnitDays(int days)
+    {
+        if (days < RetentionSettings.MinCleanupUnitDays || days > RetentionSettings.MaxCleanupUnitDays)
+            return $"{RetentionSettings.MinCleanupUnitDays}~{RetentionSettings.MaxCleanupUnitDays} 사이여야 합니다";
         return null;
     }
 }

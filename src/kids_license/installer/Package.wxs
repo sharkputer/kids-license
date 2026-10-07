@@ -40,6 +40,30 @@
     <ui:WixUI Id="WixUI_Minimal" />
     <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
 
+    <!-- 설치 마지막 화면 "설정 프로그램 실행" 체크박스(FLOWLAB-179 §5 "설치 파일(MSI)의
+         마지막 화면에 '설정 프로그램 실행' 체크를 두어 설치 직후 설정으로 이어지게 한다").
+         WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT/...CHECKBOX는 WixUI_Minimal(ExitDialog)이
+         미리 마련해 둔 훅이라 다이얼로그를 직접 고칠 필요가 없다. 기본 체크(=1) — 첫 설치
+         직후에는 설정 파일이 없어 키오스크 자체가 안 켜지므로(App.xaml.cs), 바로 설정
+         프로그램으로 이어지는 쪽이 자연스럽다. -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="설정 프로그램 실행" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+
+    <!-- Directory+ExeCommand 조합은 WiX 코어 기능이라(util 확장의 WixShellExec 같은 별도
+         CustomAction 참조 없이) Heat가 harvest하며 무작위로 붙이는 File Id를 몰라도 쓸 수
+         있다 — [INSTALLFOLDER]가 설치 시점에 실제 경로로 치환된다. Return="asyncNoWait"라
+         설치 마법사가 실행 파일을 기다리지 않고 바로 끝난다. -->
+    <CustomAction Id="LaunchConfigProgram"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[INSTALLFOLDER]kids_license_config.exe&quot;"
+                  Return="asyncNoWait" />
+    <!-- Publish/UI는 ui: 확장이 아니라 WiX 코어 스키마 요소라 접두사 없이 쓴다(WixUI_Minimal
+         자체가 만든 ExitDialog에 이벤트를 "추가"하는 것 — ui:WixUI와는 다른 네임스페이스). -->
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchConfigProgram"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="kids_license" />
     </StandardDirectory>

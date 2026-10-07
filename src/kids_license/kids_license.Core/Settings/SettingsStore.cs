@@ -84,9 +84,12 @@ public static class SettingsStore
     /// </summary>
     private static void Validate(KioskSettings settings, List<string> warnings)
     {
-        // JSON에 "camera"/"screen"이 명시적으로 null로 적혀 있던 경우까지 방어.
+        // JSON에 하위 섹션이 명시적으로 null로 적혀 있던 경우까지 방어.
         settings.Camera ??= new CameraSettings();
         settings.Screen ??= new ScreenSettings();
+        settings.Log ??= new LogSettings();
+        settings.PhotoStorage ??= new PhotoStorageSettings();
+        settings.Retention ??= new RetentionSettings();
 
         var secError = SettingsValidator.ValidateCompleteScreenSeconds(settings.Screen.CompleteScreenSeconds);
         if (secError != null)
@@ -99,6 +102,60 @@ public static class SettingsStore
         {
             warnings.Add($"화면 모드 값이 잘못됨({settings.Screen.Mode}) — 기본값(Windowed)으로 대체");
             settings.Screen.Mode = ScreenMode.Windowed;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.Log.BaseFolder))
+        {
+            warnings.Add($"로그 기본 폴더가 비어 있음 — 기본값({LogSettings.DefaultBaseFolder})으로 대체");
+            settings.Log.BaseFolder = LogSettings.DefaultBaseFolder;
+        }
+
+        var logFormatError = SettingsValidator.ValidateDateFolderFormat(settings.Log.DateFolderFormat, out var normalizedLogFormat);
+        if (logFormatError != null)
+        {
+            warnings.Add($"로그 날짜 폴더 형식이 잘못됨({settings.Log.DateFolderFormat}, {logFormatError}) — 기본값({new LogSettings().DateFolderFormat})으로 대체");
+            settings.Log.DateFolderFormat = new LogSettings().DateFolderFormat;
+        }
+        else
+        {
+            settings.Log.DateFolderFormat = normalizedLogFormat;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.PhotoStorage.BaseFolder))
+        {
+            warnings.Add($"사진 기본 폴더가 비어 있음 — 기본값({PhotoStorageSettings.DefaultBaseFolder})으로 대체");
+            settings.PhotoStorage.BaseFolder = PhotoStorageSettings.DefaultBaseFolder;
+        }
+
+        var photoFormatError = SettingsValidator.ValidateDateFolderFormat(settings.PhotoStorage.DateFolderFormat, out var normalizedPhotoFormat);
+        if (photoFormatError != null)
+        {
+            warnings.Add($"사진 날짜 폴더 형식이 잘못됨({settings.PhotoStorage.DateFolderFormat}, {photoFormatError}) — 기본값({new PhotoStorageSettings().DateFolderFormat})으로 대체");
+            settings.PhotoStorage.DateFolderFormat = new PhotoStorageSettings().DateFolderFormat;
+        }
+        else
+        {
+            settings.PhotoStorage.DateFolderFormat = normalizedPhotoFormat;
+        }
+
+        if (!Enum.IsDefined(settings.PhotoStorage.Format))
+        {
+            warnings.Add($"사진 저장 형식 값이 잘못됨({settings.PhotoStorage.Format}) — 기본값(Bmp)으로 대체");
+            settings.PhotoStorage.Format = PhotoImageFormat.Bmp;
+        }
+
+        var thresholdError = SettingsValidator.ValidateRetentionThresholdPercent(settings.Retention.ThresholdPercent);
+        if (thresholdError != null)
+        {
+            warnings.Add($"적치 한계가 범위를 벗어남({settings.Retention.ThresholdPercent}%, {thresholdError}) — 기본값 {new RetentionSettings().ThresholdPercent}%로 대체");
+            settings.Retention.ThresholdPercent = new RetentionSettings().ThresholdPercent;
+        }
+
+        var cleanupUnitError = SettingsValidator.ValidateRetentionCleanupUnitDays(settings.Retention.CleanupUnitDays);
+        if (cleanupUnitError != null)
+        {
+            warnings.Add($"정리 단위가 범위를 벗어남({settings.Retention.CleanupUnitDays}일, {cleanupUnitError}) — 기본값 {new RetentionSettings().CleanupUnitDays}일로 대체");
+            settings.Retention.CleanupUnitDays = new RetentionSettings().CleanupUnitDays;
         }
     }
 }

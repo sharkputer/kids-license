@@ -10,6 +10,13 @@ public class IssueSession
 {
     public List<byte[]> Photos { get; } = new();
 
+    /// <summary>Photos와 같은 순서로 대응하는, 백그라운드에 저장 중인 원본 사진 파일 이름
+    /// (FLOWLAB-179, PhotoArchiveService.ArchiveInBackground가 즉시 정해 돌려줌).</summary>
+    public List<string> PhotoFileNames { get; } = new();
+
+    /// <summary>그날의 발급 번호("S0012"). 쿠폰 인식 순간 매겨진다(IssueNumberGenerator).</summary>
+    public string? IssueNumber { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     /// <summary>PhotoSelect에서 고른 사진. -1이면 아직 안 고름.</summary>
@@ -44,6 +51,8 @@ public class IssueSession
     public void Reset()
     {
         Photos.Clear();
+        PhotoFileNames.Clear();
+        IssueNumber = null;
         Name = string.Empty;
         SelectedPhotoIndex = -1;
         IssuedAt = null;

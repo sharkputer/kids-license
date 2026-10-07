@@ -138,7 +138,7 @@ public class WebcamCameraService : ICameraService
         }
     }
 
-    public async Task<byte[]> CapturePhotoAsync()
+    public async Task<CapturedPhoto> CapturePhotoAsync()
     {
         byte[]? snapshot;
         lock (_latestFrameLock) snapshot = _latestFrameBytes;
@@ -152,7 +152,11 @@ public class WebcamCameraService : ICameraService
 
         try
         {
-            return CropToPortraitPng(snapshot, _mirrorCapturedPhoto);
+            // 같은 스냅샷에서 화면용(잘리고 거울 반전 끝남)과 원본 보관용(전체 화면, 거울
+            // 반전 없음, FLOWLAB-179)을 함께 만든다 — CapturedPhoto 문서 참고.
+            var rawFrame = ImageDecoding.DecodeFrozen(snapshot);
+            var displayPng = CropToPortraitPng(rawFrame, _mirrorCapturedPhoto);
+            return new CapturedPhoto(displayPng, rawFrame);
         }
         catch (Exception ex)
         {
@@ -203,7 +207,7 @@ public class WebcamCameraService : ICameraService
             var bytes = bufferScope.Buffer.CopyImage();
             lock (_latestFrameLock) _latestFrameBytes = bytes;
 
-            FrameArrived?.Invoke(this, DecodeFrozen(bytes));
+            FrameArrived?.Invoke(this, ImageDecoding.DecodeFrozen(bytes));
         }
         catch (Exception ex)
         {
@@ -224,22 +228,8 @@ public class WebcamCameraService : ICameraService
         name.Contains("Infrared", StringComparison.OrdinalIgnoreCase) ||
         name.Contains("Hello", StringComparison.OrdinalIgnoreCase);
 
-    private static BitmapSource DecodeFrozen(byte[] bytes)
+    private static byte[] CropToPortraitPng(BitmapSource source, bool mirror)
     {
-        var bitmap = new BitmapImage();
-        using var stream = new MemoryStream(bytes);
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze(); // 배경 스레드에서 만든 걸 다른 스레드(UI)에서 쓰려면 반드시 Freeze
-        return bitmap;
-    }
-
-    private static byte[] CropToPortraitPng(byte[] rawImageBytes, bool mirror)
-    {
-        BitmapSource source = DecodeFrozen(rawImageBytes);
-
         int srcW = source.PixelWidth, srcH = source.PixelHeight;
         int cropW, cropH;
         if (srcW / (double)srcH > TargetAspectRatio)

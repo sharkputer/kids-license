@@ -20,8 +20,8 @@ public interface ICameraService
     /// </summary>
     Task OpenAsync();
 
-    /// <summary>지금 들어오는 영상에서 한 장을 정지시켜 돌려준다.</summary>
-    Task<byte[]> CapturePhotoAsync();
+    /// <summary>지금 들어오는 영상에서 한 장을 정지시켜 돌려준다(화면용 + 원본 보관용, CapturedPhoto 참고).</summary>
+    Task<CapturedPhoto> CapturePhotoAsync();
 
     /// <summary>카메라를 닫는다. 화면을 떠날 때(다음 화면이든 홈 버튼이든) 반드시 호출한다.</summary>
     Task CloseAsync();
