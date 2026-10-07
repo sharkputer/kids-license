@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using kids_license.Core.Logging;
 using kids_license.Core.Settings;
@@ -14,6 +15,27 @@ namespace kids_license.Core.Storage;
 /// </summary>
 public static class PhotoArchiveService
 {
+    /// <summary>
+    /// 카메라 프레임은 보통 알파 채널이 있는 형식(Pbgra32 등)으로 들어오는데, 카메라 영상엔
+    /// 투명도 개념이 없어 알파가 늘 불투명 값이다 — 그대로 저장하면 24비트 대비 용량만 33%
+    /// 더 쓴다(1080p 기준 8.3MB vs 6.2MB, core-fe 지적 — "최대한 많이 쌓는다"는 목표와
+    /// 어긋나는 버려지는 공간). 픽셀 색 값은 그대로 두고 알파만 버린다. JPEG은 원래 알파가
+    /// 없는 형식이라 이 변환을 거쳐도 손실이 없다. 설정 프로그램의 "실측" 크기 표시도 저장할
+    /// 때와 똑같이 이 변환을 거쳐야 값이 어긋나지 않는다(ConfigViewModel에서도 재사용).
+    /// </summary>
+    public static BitmapSource ToOpaqueBgr24(BitmapSource source)
+    {
+        if (source.Format == PixelFormats.Bgr24) return source;
+
+        var converted = new FormatConvertedBitmap();
+        converted.BeginInit();
+        converted.Source = source;
+        converted.DestinationFormat = PixelFormats.Bgr24;
+        converted.EndInit();
+        converted.Freeze();
+        return converted;
+    }
+
     private static bool _warnedFallbackOnce;
 
     public static string BuildFileName(string? issueNumber, int shotNumber, DateTime timestamp)
@@ -48,7 +70,7 @@ public static class PhotoArchiveService
                 PhotoImageFormat.Jpeg => new JpegBitmapEncoder { QualityLevel = 90 },
                 _ => new BmpBitmapEncoder(),
             };
-            encoder.Frames.Add(BitmapFrame.Create(rawFrame));
+            encoder.Frames.Add(BitmapFrame.Create(ToOpaqueBgr24(rawFrame)));
 
             using (var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read))
             {

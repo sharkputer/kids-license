@@ -645,7 +645,9 @@ public partial class ConfigViewModel : ObservableObject
             PhotoImageFormat.Jpeg => new JpegBitmapEncoder { QualityLevel = 90 },
             _ => new BmpBitmapEncoder(),
         };
-        encoder.Frames.Add(BitmapFrame.Create(frame));
+        // PhotoArchiveService가 저장할 때와 똑같이 알파를 버리고 재야 "실측" 값이 실제
+        // 저장되는 파일 크기와 어긋나지 않는다(core-fe 지적으로 24비트 저장 적용).
+        encoder.Frames.Add(BitmapFrame.Create(PhotoArchiveService.ToOpaqueBgr24(frame)));
         using var ms = new MemoryStream();
         encoder.Save(ms);
         return ms.Length;
