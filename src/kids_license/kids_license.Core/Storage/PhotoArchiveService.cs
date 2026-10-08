@@ -49,6 +49,17 @@ public static class PhotoArchiveService
         return DatedFileNaming.PhotoFileName(issueNumber, shotNumber, timestamp, ext);
     }
 
+    /// <summary>
+    /// 형식·품질에 맞는 인코더를 만든다. 설정 프로그램의 "실측 크기" 표시도 이 메서드를 써야
+    /// 실제 저장되는 파일과 같은 조건으로 재진다(ConfigViewModel.EncodeForMeasurement).
+    /// </summary>
+    public static BitmapEncoder CreateEncoder(PhotoImageFormat format, int jpegQuality) => format switch
+    {
+        PhotoImageFormat.Png => new PngBitmapEncoder(),
+        PhotoImageFormat.Jpeg => new JpegBitmapEncoder { QualityLevel = jpegQuality },
+        _ => new BmpBitmapEncoder(),
+    };
+
     /// <summary>파일 이름을 즉시 정해 돌려주고, 실제 인코딩·저장은 백그라운드 Task에서 한다.</summary>
     public static string ArchiveInBackground(BitmapSource rawFrame, string? issueNumber, int shotNumber, DateTime timestamp)
     {
@@ -64,12 +75,8 @@ public static class PhotoArchiveService
             var dir = StoragePaths.ResolvePhotoDirectory(timestamp, out var usedFallback);
             var path = Path.Combine(dir, fileName);
 
-            BitmapEncoder encoder = StorageContext.Current.PhotoStorage.Format switch
-            {
-                PhotoImageFormat.Png => new PngBitmapEncoder(),
-                PhotoImageFormat.Jpeg => new JpegBitmapEncoder { QualityLevel = 90 },
-                _ => new BmpBitmapEncoder(),
-            };
+            var photoSettings = StorageContext.Current.PhotoStorage;
+            var encoder = CreateEncoder(photoSettings.Format, photoSettings.JpegQuality);
             encoder.Frames.Add(BitmapFrame.Create(ToOpaqueBgr24(rawFrame)));
 
             using (var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read))

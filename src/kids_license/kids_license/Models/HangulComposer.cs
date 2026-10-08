@@ -47,6 +47,25 @@ public class HangulComposer
 
     public string Text => _committed.ToString() + ComposeCurrent();
 
+    /// <summary>조합 중인 자모까지 포함한 전체 상태(FLOWLAB-137의 이름 글자 수 제한용).</summary>
+    public readonly record struct State(string Committed, char Cho, char Jung, char Jong);
+
+    /// <summary>
+    /// 지금 상태를 떠 둔다. 이름 글자 수 제한은 "입력을 적용해 보고 한도를 넘으면 되돌리는"
+    /// 방식으로 구현한다 — 어떤 입력이 새 글자를 시작시키는지(받침이 다음 글자 초성으로
+    /// 넘어가는 경우 등)를 바깥에서 예측하려 들면 조합 규칙을 두 군데에 적게 되기 때문이다.
+    /// </summary>
+    public State Snapshot() => new(_committed.ToString(), _cho, _jung, _jong);
+
+    public void Restore(State state)
+    {
+        _committed.Clear();
+        _committed.Append(state.Committed);
+        _cho = state.Cho;
+        _jung = state.Jung;
+        _jong = state.Jong;
+    }
+
     public void Clear()
     {
         _committed.Clear();

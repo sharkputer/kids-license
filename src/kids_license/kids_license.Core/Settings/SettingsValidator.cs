@@ -1,3 +1,4 @@
+using System.Globalization;
 using kids_license.Core.Storage;
 
 namespace kids_license.Core.Settings;
@@ -15,6 +16,53 @@ public static class SettingsValidator
     {
         if (seconds < ScreenSettings.MinCompleteScreenSeconds || seconds > ScreenSettings.MaxCompleteScreenSeconds)
             return $"{ScreenSettings.MinCompleteScreenSeconds}~{ScreenSettings.MaxCompleteScreenSeconds} 사이여야 합니다";
+        return null;
+    }
+
+    /// <summary>무입력 타임아웃(초) — 쿠폰 넣기 전·후 두 값에 같은 범위를 쓴다(FLOWLAB-137).</summary>
+    public static string? ValidateIdleTimeoutSeconds(int seconds)
+    {
+        if (seconds < ScreenSettings.MinIdleTimeoutSeconds || seconds > ScreenSettings.MaxIdleTimeoutSeconds)
+            return $"{ScreenSettings.MinIdleTimeoutSeconds}~{ScreenSettings.MaxIdleTimeoutSeconds} 사이여야 합니다";
+        return null;
+    }
+
+    public static string? ValidateMaxNameLength(int length)
+    {
+        if (length < ScreenSettings.MinMaxNameLength || length > ScreenSettings.MaxMaxNameLength)
+            return $"{ScreenSettings.MinMaxNameLength}~{ScreenSettings.MaxMaxNameLength} 사이여야 합니다";
+        return null;
+    }
+
+    /// <summary>
+    /// 발급일 표기 형식(.NET 날짜 서식 문자열)이 실제로 쓸 수 있는 값인지 검사한다.
+    /// 설정 화면의 미리보기와 키오스크의 실제 출력이 어긋나지 않도록 양쪽 다
+    /// InvariantCulture로 포맷한다(FormatIssuedDate).
+    /// </summary>
+    public static string? ValidateIssuedDateFormat(string? format)
+    {
+        if (string.IsNullOrWhiteSpace(format)) return "형식을 입력하세요";
+
+        try
+        {
+            var sample = FormatIssuedDate(DateTime.Now, format);
+            if (string.IsNullOrEmpty(sample)) return "날짜 형식이 올바르지 않습니다";
+            return null;
+        }
+        catch (FormatException)
+        {
+            return "날짜 형식이 올바르지 않습니다";
+        }
+    }
+
+    /// <summary>발급일 문자열을 만드는 단 하나의 경로 — 설정 미리보기와 카드 표시가 같은 값을 쓰게.</summary>
+    public static string FormatIssuedDate(DateTime date, string format) =>
+        date.ToString(format, CultureInfo.InvariantCulture);
+
+    public static string? ValidateJpegQuality(int quality)
+    {
+        if (quality < PhotoStorageSettings.MinJpegQuality || quality > PhotoStorageSettings.MaxJpegQuality)
+            return $"{PhotoStorageSettings.MinJpegQuality}~{PhotoStorageSettings.MaxJpegQuality} 사이여야 합니다";
         return null;
     }
 

@@ -57,6 +57,14 @@ public partial class ConfigViewModel : ObservableObject
     /// <summary>미리보기 탭의 거울 반영 — 키오스크 쪽과 똑같이 FlowDirection으로(ScaleTransform 버그, PhotoShootViewModel 참고).</summary>
     public FlowDirection PreviewFlowDirection => MirrorPreview ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
+    /// <summary>해상도 콤보박스 맨 위 항목 — 저장 시 null(자동)로 바뀐다.</summary>
+    public const string AutoResolutionLabel = "자동(가장 큰 해상도)";
+
+    public ObservableCollection<string> CameraResolutions { get; } = new();
+
+    [ObservableProperty]
+    private string selectedCameraResolution = AutoResolutionLabel;
+
     [ObservableProperty]
     private string completeScreenSecondsText = "3";
 
@@ -79,7 +87,56 @@ public partial class ConfigViewModel : ObservableObject
     [ObservableProperty]
     private string? statusMessage;
 
+    [ObservableProperty]
+    private string idleTimeoutBeforeCouponText = new ScreenSettings().IdleTimeoutBeforeCouponSeconds.ToString();
+
+    [ObservableProperty]
+    private string? idleTimeoutBeforeCouponError;
+
+    [ObservableProperty]
+    private string idleTimeoutAfterCouponText = new ScreenSettings().IdleTimeoutAfterCouponSeconds.ToString();
+
+    [ObservableProperty]
+    private string? idleTimeoutAfterCouponError;
+
+    [ObservableProperty]
+    private bool confirmBeforeGoHome = true;
+
+    [ObservableProperty]
+    private string maxNameLengthText = new ScreenSettings().MaxNameLength.ToString();
+
+    [ObservableProperty]
+    private string? maxNameLengthError;
+
+    [ObservableProperty]
+    private string issuedDateFormatText = ScreenSettings.DefaultIssuedDateFormat;
+
+    [ObservableProperty]
+    private string? issuedDateFormatError;
+
+    [ObservableProperty]
+    private string issuedDatePreview = string.Empty;
+
+    [ObservableProperty]
+    private string jpegQualityText = new PhotoStorageSettings().JpegQuality.ToString();
+
+    [ObservableProperty]
+    private string? jpegQualityError;
+
+    /// <summary>자주 쓰는 발급일 형식 — 편집 가능한 콤보박스의 목록으로 쓴다.</summary>
+    public string[] IssuedDateFormatPresets { get; } =
+    {
+        "yyyy.MM.dd",
+        "yyyy-MM-dd",
+        "yyyy'년' M'월' d'일'",
+        "dd MMM yyyy",
+    };
+
     private int _completeScreenSeconds = 3;
+    private int _idleTimeoutBeforeCoupon = new ScreenSettings().IdleTimeoutBeforeCouponSeconds;
+    private int _idleTimeoutAfterCoupon = new ScreenSettings().IdleTimeoutAfterCouponSeconds;
+    private int _maxNameLength = new ScreenSettings().MaxNameLength;
+    private int _jpegQuality = new PhotoStorageSettings().JpegQuality;
 
     // -------------------------------------------------------------- 데이터 보관 탭(FLOWLAB-179)
 
@@ -188,10 +245,21 @@ public partial class ConfigViewModel : ObservableObject
             _loadedSettings = settings;
 
             SelectedCameraDeviceName = settings.Camera.DeviceName ?? AutoDeviceLabel;
+            SelectedCameraResolution = settings.Camera.Resolution ?? AutoResolutionLabel;
             MirrorPreview = settings.Camera.MirrorPreview;
             MirrorCapturedPhoto = settings.Camera.MirrorCapturedPhoto;
             CompleteScreenSecondsText = settings.Screen.CompleteScreenSeconds.ToString();
             _completeScreenSeconds = settings.Screen.CompleteScreenSeconds;
+            IdleTimeoutBeforeCouponText = settings.Screen.IdleTimeoutBeforeCouponSeconds.ToString();
+            _idleTimeoutBeforeCoupon = settings.Screen.IdleTimeoutBeforeCouponSeconds;
+            IdleTimeoutAfterCouponText = settings.Screen.IdleTimeoutAfterCouponSeconds.ToString();
+            _idleTimeoutAfterCoupon = settings.Screen.IdleTimeoutAfterCouponSeconds;
+            ConfirmBeforeGoHome = settings.Screen.ConfirmBeforeGoHome;
+            MaxNameLengthText = settings.Screen.MaxNameLength.ToString();
+            _maxNameLength = settings.Screen.MaxNameLength;
+            IssuedDateFormatText = settings.Screen.IssuedDateFormat;
+            JpegQualityText = settings.PhotoStorage.JpegQuality.ToString();
+            _jpegQuality = settings.PhotoStorage.JpegQuality;
             IsWindowedMode = settings.Screen.Mode == ScreenMode.Windowed;
             IsFullscreenMode = settings.Screen.Mode == ScreenMode.Fullscreen;
 
@@ -211,6 +279,7 @@ public partial class ConfigViewModel : ObservableObject
             RefreshLogFolderStatus();
             RefreshPhotoFolderStatus();
             UpdatePhotoFormatSizeText();
+            RefreshIssuedDatePreview();
 
             // 로그·사진 저장 위치를 KioskLog/PhotoArchiveService가 보게 한다 — "설정 프로그램에서
             // 바뀐 값" 로그(OnXxxChanged 각 핸들러)도 이 설정 기준으로 남는다.
@@ -240,10 +309,26 @@ public partial class ConfigViewModel : ObservableObject
         {
             var defaults = new KioskSettings();
             SelectedCameraDeviceName = AutoDeviceLabel;
+            SelectedCameraResolution = AutoResolutionLabel;
             MirrorPreview = defaults.Camera.MirrorPreview;
             MirrorCapturedPhoto = defaults.Camera.MirrorCapturedPhoto;
             CompleteScreenSecondsText = defaults.Screen.CompleteScreenSeconds.ToString();
             _completeScreenSeconds = defaults.Screen.CompleteScreenSeconds;
+            IdleTimeoutBeforeCouponText = defaults.Screen.IdleTimeoutBeforeCouponSeconds.ToString();
+            _idleTimeoutBeforeCoupon = defaults.Screen.IdleTimeoutBeforeCouponSeconds;
+            IdleTimeoutBeforeCouponError = null;
+            IdleTimeoutAfterCouponText = defaults.Screen.IdleTimeoutAfterCouponSeconds.ToString();
+            _idleTimeoutAfterCoupon = defaults.Screen.IdleTimeoutAfterCouponSeconds;
+            IdleTimeoutAfterCouponError = null;
+            ConfirmBeforeGoHome = defaults.Screen.ConfirmBeforeGoHome;
+            MaxNameLengthText = defaults.Screen.MaxNameLength.ToString();
+            _maxNameLength = defaults.Screen.MaxNameLength;
+            MaxNameLengthError = null;
+            IssuedDateFormatText = defaults.Screen.IssuedDateFormat;
+            IssuedDateFormatError = null;
+            JpegQualityText = defaults.PhotoStorage.JpegQuality.ToString();
+            _jpegQuality = defaults.PhotoStorage.JpegQuality;
+            JpegQualityError = null;
             CompleteScreenSecondsError = null;
             IsWindowedMode = defaults.Screen.Mode == ScreenMode.Windowed;
             IsFullscreenMode = defaults.Screen.Mode == ScreenMode.Fullscreen;
@@ -268,6 +353,7 @@ public partial class ConfigViewModel : ObservableObject
             RefreshLogFolderStatus();
             RefreshPhotoFolderStatus();
             UpdatePhotoFormatSizeText();
+            RefreshIssuedDatePreview();
 
             SetStatus("기본값으로 되돌렸습니다. 저장을 눌러야 실제로 적용됩니다.", StatusSeverity.Info);
         }
@@ -284,6 +370,11 @@ public partial class ConfigViewModel : ObservableObject
 
     private bool IsValid =>
         CompleteScreenSecondsError == null &&
+        IdleTimeoutBeforeCouponError == null &&
+        IdleTimeoutAfterCouponError == null &&
+        MaxNameLengthError == null &&
+        IssuedDateFormatError == null &&
+        JpegQualityError == null &&
         LogDateFolderFormatError == null &&
         PhotoDateFolderFormatError == null &&
         RetentionThresholdPercentError == null &&
@@ -339,12 +430,18 @@ public partial class ConfigViewModel : ObservableObject
         Camera = new CameraSettings
         {
             DeviceName = SelectedCameraDeviceName == AutoDeviceLabel ? null : SelectedCameraDeviceName,
+            Resolution = SelectedCameraResolution == AutoResolutionLabel ? null : SelectedCameraResolution,
             MirrorPreview = MirrorPreview,
             MirrorCapturedPhoto = MirrorCapturedPhoto,
         },
         Screen = new ScreenSettings
         {
             CompleteScreenSeconds = _completeScreenSeconds,
+            IdleTimeoutBeforeCouponSeconds = _idleTimeoutBeforeCoupon,
+            IdleTimeoutAfterCouponSeconds = _idleTimeoutAfterCoupon,
+            ConfirmBeforeGoHome = ConfirmBeforeGoHome,
+            MaxNameLength = _maxNameLength,
+            IssuedDateFormat = IssuedDateFormatText,
             Mode = IsFullscreenMode ? ScreenMode.Fullscreen : ScreenMode.Windowed,
         },
         Log = new LogSettings
@@ -357,6 +454,7 @@ public partial class ConfigViewModel : ObservableObject
             BaseFolder = PhotoBaseFolder,
             DateFolderFormat = _photoDateFolderFormatNormalized,
             Format = IsPhotoFormatPng ? PhotoImageFormat.Png : IsPhotoFormatJpeg ? PhotoImageFormat.Jpeg : PhotoImageFormat.Bmp,
+            JpegQuality = _jpegQuality,
         },
         Retention = new RetentionSettings
         {
@@ -403,15 +501,22 @@ public partial class ConfigViewModel : ObservableObject
         }
 
         Diff("카메라.사용할 장치", oldS.Camera.DeviceName ?? "자동", newS.Camera.DeviceName ?? "자동");
+        Diff("카메라.해상도", oldS.Camera.Resolution ?? "자동", newS.Camera.Resolution ?? "자동");
         Diff("카메라.미리보기 거울", oldS.Camera.MirrorPreview.ToString(), newS.Camera.MirrorPreview.ToString());
         Diff("카메라.저장 사진 거울", oldS.Camera.MirrorCapturedPhoto.ToString(), newS.Camera.MirrorCapturedPhoto.ToString());
         Diff("화면.완료 대기시간(초)", oldS.Screen.CompleteScreenSeconds.ToString(), newS.Screen.CompleteScreenSeconds.ToString());
         Diff("화면.모드", oldS.Screen.Mode.ToString(), newS.Screen.Mode.ToString());
+        Diff("화면.쿠폰 넣기 전 무입력 시간(초)", oldS.Screen.IdleTimeoutBeforeCouponSeconds.ToString(), newS.Screen.IdleTimeoutBeforeCouponSeconds.ToString());
+        Diff("화면.쿠폰 넣은 뒤 무입력 시간(초)", oldS.Screen.IdleTimeoutAfterCouponSeconds.ToString(), newS.Screen.IdleTimeoutAfterCouponSeconds.ToString());
+        Diff("화면.홈 단추 확인 창", oldS.Screen.ConfirmBeforeGoHome.ToString(), newS.Screen.ConfirmBeforeGoHome.ToString());
+        Diff("화면.이름 최대 글자 수", oldS.Screen.MaxNameLength.ToString(), newS.Screen.MaxNameLength.ToString());
+        Diff("화면.발급일 표기 형식", oldS.Screen.IssuedDateFormat, newS.Screen.IssuedDateFormat);
         Diff("로그.기본 폴더", oldS.Log.BaseFolder, newS.Log.BaseFolder);
         Diff("로그.날짜 폴더 형식", oldS.Log.DateFolderFormat, newS.Log.DateFolderFormat);
         Diff("사진.기본 폴더", oldS.PhotoStorage.BaseFolder, newS.PhotoStorage.BaseFolder);
         Diff("사진.날짜 폴더 형식", oldS.PhotoStorage.DateFolderFormat, newS.PhotoStorage.DateFolderFormat);
         Diff("사진.저장 형식", oldS.PhotoStorage.Format.ToString(), newS.PhotoStorage.Format.ToString());
+        Diff("사진.JPEG 품질", oldS.PhotoStorage.JpegQuality.ToString(), newS.PhotoStorage.JpegQuality.ToString());
         Diff("정리.적치 한계(%)", oldS.Retention.ThresholdPercent.ToString(), newS.Retention.ThresholdPercent.ToString());
         Diff("정리.정리 단위(일)", oldS.Retention.CleanupUnitDays.ToString(), newS.Retention.CleanupUnitDays.ToString());
     }
@@ -420,9 +525,29 @@ public partial class ConfigViewModel : ObservableObject
 
     partial void OnSelectedCameraDeviceNameChanged(string value)
     {
+        // 장치가 바뀌면 지원 해상도도 달라진다 — 목록을 먼저 갈아끼운다(_isLoading 중에도
+        // 해야 불러온 설정의 해상도가 목록에 있는지 판단할 수 있다).
+        RefreshResolutions();
         if (_isLoading) return;
         IsDirty = true;
         RestartCameraPreviewIfActive();
+    }
+
+    /// <summary>
+    /// 지금 고른 장치가 지원하는 해상도로 목록을 다시 채운다. 저장돼 있던 해상도를 그 장치가
+    /// 지원하지 않으면 "자동"으로 되돌린다 — 키오스크도 같은 상황에서 자동으로 대체하므로
+    /// (WebcamCameraService) 설정 화면이 못 쓰는 값을 계속 보여주지 않게.
+    /// </summary>
+    private void RefreshResolutions()
+    {
+        var current = SelectedCameraResolution;
+        var deviceName = SelectedCameraDeviceName == AutoDeviceLabel ? null : SelectedCameraDeviceName;
+
+        CameraResolutions.Clear();
+        CameraResolutions.Add(AutoResolutionLabel);
+        foreach (var r in CameraDeviceCatalog.ListResolutions(deviceName)) CameraResolutions.Add(r);
+
+        SelectedCameraResolution = CameraResolutions.Contains(current) ? current : AutoResolutionLabel;
     }
 
     partial void OnMirrorPreviewChanged(bool value)
@@ -455,6 +580,104 @@ public partial class ConfigViewModel : ObservableObject
         SaveAndRunCommand.NotifyCanExecuteChanged();
         if (_isLoading) return;
         IsDirty = true;
+    }
+
+    partial void OnIdleTimeoutBeforeCouponTextChanged(string value)
+    {
+        IdleTimeoutBeforeCouponError = ParseAndValidateSeconds(value, out var parsed);
+        if (IdleTimeoutBeforeCouponError == null) _idleTimeoutBeforeCoupon = parsed;
+        NotifySaveCommands();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnIdleTimeoutAfterCouponTextChanged(string value)
+    {
+        IdleTimeoutAfterCouponError = ParseAndValidateSeconds(value, out var parsed);
+        if (IdleTimeoutAfterCouponError == null) _idleTimeoutAfterCoupon = parsed;
+        NotifySaveCommands();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    private static string? ParseAndValidateSeconds(string value, out int parsed)
+    {
+        if (!int.TryParse(value, out parsed)) return "숫자를 입력하세요";
+        return SettingsValidator.ValidateIdleTimeoutSeconds(parsed);
+    }
+
+    partial void OnConfirmBeforeGoHomeChanged(bool value)
+    {
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnMaxNameLengthTextChanged(string value)
+    {
+        if (int.TryParse(value, out var length))
+        {
+            MaxNameLengthError = SettingsValidator.ValidateMaxNameLength(length);
+            if (MaxNameLengthError == null) _maxNameLength = length;
+        }
+        else
+        {
+            MaxNameLengthError = "숫자를 입력하세요";
+        }
+
+        NotifySaveCommands();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnIssuedDateFormatTextChanged(string value)
+    {
+        IssuedDateFormatError = SettingsValidator.ValidateIssuedDateFormat(value);
+        RefreshIssuedDatePreview();
+
+        NotifySaveCommands();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    /// <summary>오늘 날짜로 미리보기 — 설정하는 사람이 형식 문자열만 보고 결과를 상상하지
+    /// 않아도 되게. 불러온 값이 기본값과 같으면 변경 알림이 안 와서(프로퍼티가 안 바뀜)
+    /// 불러오기·기본값 되돌리기 쪽에서도 직접 한 번 불러 준다.</summary>
+    private void RefreshIssuedDatePreview() =>
+        IssuedDatePreview = IssuedDateFormatError == null
+            ? SettingsValidator.FormatIssuedDate(DateTime.Now, IssuedDateFormatText)
+            : "(형식을 확인하세요)";
+
+    partial void OnJpegQualityTextChanged(string value)
+    {
+        if (int.TryParse(value, out var quality))
+        {
+            JpegQualityError = SettingsValidator.ValidateJpegQuality(quality);
+            if (JpegQualityError == null) _jpegQuality = quality;
+        }
+        else
+        {
+            JpegQualityError = "숫자를 입력하세요";
+        }
+
+        // 품질이 바뀌면 JPEG 실측 크기도 달라진다 — 옆에 보이는 값을 바로 맞춰 준다.
+        UpdatePhotoFormatSizeText();
+        NotifySaveCommands();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnSelectedCameraResolutionChanged(string value)
+    {
+        if (_isLoading) return;
+        IsDirty = true;
+        // 미리보기도 고른 해상도로 다시 열어 준다 — 키오스크에서 어떻게 잡히는지 바로 보이게.
+        RestartCameraPreviewIfActive();
+    }
+
+    private void NotifySaveCommands()
+    {
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAndRunCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnIsWindowedModeChanged(bool value)
@@ -628,7 +851,7 @@ public partial class ConfigViewModel : ObservableObject
 
         try
         {
-            var bytes = EncodeForMeasurement(PreviewFrame, format);
+            var bytes = EncodeForMeasurement(PreviewFrame, format, _jpegQuality);
             PhotoFormatSizeText = $"실측(연결된 카메라): {bytes / 1024.0 / 1024.0:F2}MB ({PreviewFrame.PixelWidth}x{PreviewFrame.PixelHeight})";
         }
         catch (Exception ex)
@@ -637,16 +860,11 @@ public partial class ConfigViewModel : ObservableObject
         }
     }
 
-    private static long EncodeForMeasurement(BitmapSource frame, PhotoImageFormat format)
+    private static long EncodeForMeasurement(BitmapSource frame, PhotoImageFormat format, int jpegQuality)
     {
-        BitmapEncoder encoder = format switch
-        {
-            PhotoImageFormat.Png => new PngBitmapEncoder(),
-            PhotoImageFormat.Jpeg => new JpegBitmapEncoder { QualityLevel = 90 },
-            _ => new BmpBitmapEncoder(),
-        };
-        // PhotoArchiveService가 저장할 때와 똑같이 알파를 버리고 재야 "실측" 값이 실제
-        // 저장되는 파일 크기와 어긋나지 않는다(core-fe 지적으로 24비트 저장 적용).
+        // 인코더 생성·알파 제거 모두 PhotoArchiveService가 실제 저장할 때 쓰는 그 메서드를
+        // 그대로 부른다 — 품질이나 색 깊이가 한쪽만 바뀌면 "실측"이 거짓말이 된다.
+        var encoder = PhotoArchiveService.CreateEncoder(format, jpegQuality);
         encoder.Frames.Add(BitmapFrame.Create(PhotoArchiveService.ToOpaqueBgr24(frame)));
         using var ms = new MemoryStream();
         encoder.Save(ms);
@@ -754,6 +972,7 @@ public partial class ConfigViewModel : ObservableObject
         // 고르고 있던 장치가 목록에서 사라졌으면(뽑힘 등) 자동으로 되돌린다.
         SelectedCameraDeviceName = CameraDeviceNames.Contains(current) ? current : AutoDeviceLabel;
 
+        RefreshResolutions();
         RestartCameraPreviewIfActive();
     }
 
@@ -763,7 +982,8 @@ public partial class ConfigViewModel : ObservableObject
         await DeactivateCameraPreviewAsync();
 
         var deviceName = SelectedCameraDeviceName == AutoDeviceLabel ? null : SelectedCameraDeviceName;
-        var camera = new WebcamCameraService(deviceName);
+        var resolution = SelectedCameraResolution == AutoResolutionLabel ? null : SelectedCameraResolution;
+        var camera = new WebcamCameraService(deviceName, preferredResolution: resolution);
         camera.FrameArrived += OnFrameArrived;
         _camera = camera;
         await camera.OpenAsync();

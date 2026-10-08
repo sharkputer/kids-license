@@ -38,6 +38,13 @@
                         <Button Content="새로고침" Command="{Binding RefreshDevicesCommand}"
                                 HorizontalAlignment="Left" Margin="0,8,0,0" Padding="10,4"/>
 
+                        <TextBlock Text="해상도" FontWeight="Bold" Margin="0,24,0,6"/>
+                        <ComboBox ItemsSource="{Binding CameraResolutions}"
+                                  SelectedItem="{Binding SelectedCameraResolution}"
+                                  Height="28"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0" FontSize="11"
+                                   Text="고른 카메라가 지원하는 해상도만 나옵니다. 저장된 해상도를 지원하지 않는 카메라를 꽂으면 자동으로 가장 큰 해상도를 쓰고 로그에 경고를 남깁니다."/>
+
                         <TextBlock Text="거울 모드" FontWeight="Bold" Margin="0,24,0,6"/>
                         <CheckBox Content="미리보기 화면 좌우 반전" IsChecked="{Binding MirrorPreview}" Margin="0,0,0,6"/>
                         <CheckBox Content="면허증에 저장되는 사진도 좌우 반전" IsChecked="{Binding MirrorCapturedPhoto}"/>
@@ -70,6 +77,39 @@
                     <TextBox Text="{Binding CompleteScreenSecondsText, UpdateSourceTrigger=PropertyChanged}"
                              Width="80" Height="26" HorizontalAlignment="Left"/>
                     <TextBlock Text="{Binding CompleteScreenSecondsError}" Foreground="Red" Margin="0,4,0,0"/>
+
+                    <TextBlock Text="무입력 시간 초과(시작 화면으로 돌아가기)" FontWeight="Bold" Margin="0,24,0,6"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                        <TextBlock Text="쿠폰 넣기 전 화면(초)" VerticalAlignment="Center" Width="170"/>
+                        <TextBox Text="{Binding IdleTimeoutBeforeCouponText, UpdateSourceTrigger=PropertyChanged}" Width="60" Height="26"/>
+                        <TextBlock Text="{Binding IdleTimeoutBeforeCouponError}" Foreground="Red" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,2">
+                        <TextBlock Text="쿠폰 넣은 뒤 화면(초)" VerticalAlignment="Center" Width="170"/>
+                        <TextBox Text="{Binding IdleTimeoutAfterCouponText, UpdateSourceTrigger=PropertyChanged}" Width="60" Height="26"/>
+                        <TextBlock Text="{Binding IdleTimeoutAfterCouponError}" Foreground="Red" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0" FontSize="11"
+                               Text="10~600초. 손님이 아무것도 누르지 않으면 경고 없이 시작 화면으로 돌아갑니다(촬영·발급 중처럼 저절로 넘어가는 화면과 인쇄 실패 화면은 해당 없음)."/>
+
+                    <TextBlock Text="홈 단추" FontWeight="Bold" Margin="0,24,0,6"/>
+                    <CheckBox Content="홈 단추를 누르면 확인 창 띄우기" IsChecked="{Binding ConfirmBeforeGoHome}"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0" FontSize="11"
+                               Text="촬영·이름 입력·사진 선택 화면에서 실수로 눌러 쿠폰과 찍은 사진을 잃지 않게 합니다. 끄면 누르는 즉시 시작 화면으로 갑니다."/>
+
+                    <TextBlock Text="이름 최대 글자 수" FontWeight="Bold" Margin="0,24,0,6"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding MaxNameLengthText, UpdateSourceTrigger=PropertyChanged}" Width="60" Height="26"/>
+                        <TextBlock Text="{Binding MaxNameLengthError}" Foreground="Red" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0" FontSize="11"
+                               Text="1~20자. 한도에 닿으면 더 입력되지 않습니다(조합 중인 한글 글자는 완성할 수 있습니다)."/>
+
+                    <TextBlock Text="발급일 표기 형식" FontWeight="Bold" Margin="0,24,0,6"/>
+                    <ComboBox Text="{Binding IssuedDateFormatText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True"
+                              ItemsSource="{Binding IssuedDateFormatPresets}" Width="220" HorizontalAlignment="Left" Height="26"/>
+                    <TextBlock Text="{Binding IssuedDateFormatError}" Foreground="Red" FontSize="11"/>
+                    <TextBlock Text="{Binding IssuedDatePreview}" Foreground="Gray" FontSize="11" Margin="0,2,0,0"/>
 
                     <TextBlock Text="화면 모드" FontWeight="Bold" Margin="0,24,0,6"/>
                     <RadioButton Content="창(개발용) — 1920x1080 창을 화면 가운데에 띄움"
@@ -129,7 +169,13 @@
                             <RadioButton Content="PNG(무손실)" IsChecked="{Binding IsPhotoFormatPng}" Margin="0,0,16,0"/>
                             <RadioButton Content="JPEG(고화질)" IsChecked="{Binding IsPhotoFormatJpeg}"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding PhotoFormatSizeText}" Foreground="Gray" FontSize="11" Margin="0,0,0,16"/>
+                        <TextBlock Text="{Binding PhotoFormatSizeText}" Foreground="Gray" FontSize="11" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16"
+                                    IsEnabled="{Binding IsPhotoFormatJpeg}">
+                            <TextBlock Text="JPEG 품질(50~100)" VerticalAlignment="Center" Width="140"/>
+                            <TextBox Text="{Binding JpegQualityText, UpdateSourceTrigger=PropertyChanged}" Width="60" Height="26"/>
+                            <TextBlock Text="{Binding JpegQualityError}" Foreground="Red" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
 
                         <TextBlock Text="정리(적치 한계를 넘으면 오래된 날짜부터 지움)" FontWeight="Bold" Margin="0,0,0,6"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">

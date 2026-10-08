@@ -28,6 +28,7 @@ public static class IssueRecorder
     {
         IssueResult.Completed => "완료",
         IssueResult.PrintFailed => "인쇄 실패",
+        IssueResult.TimedOut => "시간 초과",
         _ => "중단",
     };
 

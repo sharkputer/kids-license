@@ -28,13 +28,25 @@ public partial class MainViewModel : ObservableObject
     // 거치는 게 싫으면 이쪽이 더 빠르다.
     private readonly ICameraService _camera;
     private readonly ICardPrinterService _printer = new MockCardPrinterService();
-    private readonly IssueSession _session = new();
+    private readonly IssueSession _session;
     private readonly KioskSettings _settings;
     private readonly DispatcherTimer _retentionTimer;
+
+    // 무입력 타임아웃(FLOWLAB-137). 화면마다 타이머를 복붙하지 않고 여기 하나만 둔다 —
+    // 상태가 바뀔 때 그 화면의 제한 시간으로 다시 걸고(ResetIdleTimer), 입력은 창 수준에서
+    // 받아(MainWindow의 Preview 이벤트 -> NotifyUserInput) 처음부터 다시 센다. 화면 쪽
+    // ViewModel이 타이머를 들고 있으면 "떠난 화면의 타이머가 뒤늦게 터져 시작 화면으로 한 번
+    // 더 가는" 사고를 화면 수가 늘어날 때마다 다시 막아야 한다.
+    private readonly DispatcherTimer _idleTimer;
 
     // 화면 전환 로그·발급 요약 줄을 남기려면 "어디서 왔는지"가 필요한데 CommunityToolkit의
     // On<Prop>Changed(value)는 새 값만 준다 — 직접 이전 상태를 들고 있는다.
     private KioskState _previousState = KioskState.Waiting;
+
+    // 이번 전환이 무입력 타임아웃 때문인지. 발급 기록의 결과를 "중단"과 "시간 초과"로 나눠
+    // 적으려면 "어느 화면에서 왔는지"만으로는 모자라서(둘 다 같은 화면에서 Waiting으로 간다)
+    // 전이를 일으킨 쪽이 이 깃발을 세워 준다.
+    private bool _lastTransitionWasTimeout;
 
     [ObservableProperty]
     private KioskState currentState = KioskState.Waiting;
@@ -42,11 +54,35 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private object currentPageViewModel;
 
+    /// <summary>
+    /// 홈 단추 확인 창(FLOWLAB-137). null이면 안 떠 있는 상태 — 현재 화면 위에 겹쳐 그린다
+    /// (HomeConfirmViewModel 주석 참고). 설정에서 끌 수 있고(Screen.ConfirmBeforeGoHome),
+    /// 꺼 두면 홈 단추가 예전처럼 바로 시작 화면으로 간다.
+    /// </summary>
+    [ObservableProperty]
+    private HomeConfirmViewModel? homeConfirmation;
+
+    public bool IsHomeConfirmationOpen => HomeConfirmation != null;
+
+    partial void OnHomeConfirmationChanged(HomeConfirmViewModel? value) =>
+        OnPropertyChanged(nameof(IsHomeConfirmationOpen));
+
     public MainViewModel(KioskSettings settings)
     {
         _settings = settings;
-        _camera = new WebcamCameraService(settings.Camera.DeviceName, settings.Camera.MirrorCapturedPhoto);
+        _session = new IssueSession(settings.Screen.IssuedDateFormat);
+        _camera = new WebcamCameraService(
+            settings.Camera.DeviceName, settings.Camera.MirrorCapturedPhoto, settings.Camera.Resolution);
         currentPageViewModel = CreatePageViewModel(CurrentState);
+
+        _idleTimer = new DispatcherTimer();
+        _idleTimer.Tick += (_, _) =>
+        {
+            _idleTimer.Stop();
+            _lastTransitionWasTimeout = true;
+            CurrentState = KioskState.Waiting;
+        };
+        ResetIdleTimer(CurrentState);
 
         _retentionTimer = new DispatcherTimer { Interval = RetentionCheckInterval };
         _retentionTimer.Tick += (_, _) =>
@@ -71,10 +107,16 @@ public partial class MainViewModel : ObservableObject
         // (CouponInsertViewModel 참고) — 화면 재진입마다 핸들러가 쌓이는 걸 막기 위함.
         if (CurrentPageViewModel is IDisposable disposable) disposable.Dispose();
 
-        KioskLog.Info($"화면 전환 {_previousState} -> {value}", _session.IssueNumber);
+        // 화면이 바뀌면 떠 있던 확인 창은 무조건 닫는다 — 촬영 중 확인 창을 띄워 둔 채 3장이
+        // 다 찍혀 이름 입력으로 넘어가는 경우, 무입력 타임아웃으로 시작 화면에 가는 경우가
+        // 모두 여기로 들어온다(닫는 코드를 경로마다 따로 두면 빠뜨리기 쉽다).
+        HomeConfirmation = null;
 
-        // 발급 한 건이 끝날 때(완료·중단·인쇄 실패) 요약 줄을 남긴다 — CreatePageViewModel이
-        // Waiting으로 들어가며 _session.Reset()을 부르기 전에 먼저 기록해야 한다.
+        var timeoutNote = _lastTransitionWasTimeout ? " (무입력 시간 초과)" : string.Empty;
+        KioskLog.Info($"화면 전환 {_previousState} -> {value}{timeoutNote}", _session.IssueNumber);
+
+        // 발급 한 건이 끝날 때(완료·중단·인쇄 실패·시간 초과) 요약 줄을 남긴다 —
+        // CreatePageViewModel이 Waiting으로 들어가며 _session.Reset()을 부르기 전에 먼저 기록해야 한다.
         if (value == KioskState.Waiting && _previousState != KioskState.Waiting)
         {
             RecordIssueSummaryIfNeeded(_previousState);
@@ -82,18 +124,79 @@ public partial class MainViewModel : ObservableObject
 
         CurrentPageViewModel = CreatePageViewModel(value);
         _previousState = value;
+        _lastTransitionWasTimeout = false;
+
+        ResetIdleTimer(value);
+    }
+
+    /// <summary>
+    /// 지금 화면의 무입력 제한 시간으로 타이머를 다시 건다. 대상이 아닌 화면(시작·자동으로
+    /// 넘어가는 화면·인쇄 실패)에서는 타이머를 멈춘다 — 인쇄 실패는 직원이 처리할 때까지
+    /// 기다려야 하는 화면이라 일부러 뺐다(14_로그와_데이터보관.md와 같은 결정, FLOWLAB-137).
+    /// </summary>
+    private void ResetIdleTimer(KioskState state)
+    {
+        _idleTimer.Stop();
+
+        var seconds = state switch
+        {
+            KioskState.CouponInsert or KioskState.CouponFail => _settings.Screen.IdleTimeoutBeforeCouponSeconds,
+            KioskState.NameInput or KioskState.PhotoSelect => _settings.Screen.IdleTimeoutAfterCouponSeconds,
+            _ => 0,
+        };
+
+        if (seconds <= 0) return;
+
+        _idleTimer.Interval = TimeSpan.FromSeconds(seconds);
+        _idleTimer.Start();
+    }
+
+    /// <summary>
+    /// 손님이 뭔가 눌렀다 — 제한 시간을 처음부터 다시 센다. MainWindow가 창 수준의 Preview
+    /// 입력 이벤트에서 부른다(어느 화면의 어떤 요소를 눌렀든 한 경로로 모이도록).
+    /// </summary>
+    public void NotifyUserInput()
+    {
+        if (!_idleTimer.IsEnabled) return; // 타임아웃 대상 화면이 아니면 할 일 없음
+
+        _idleTimer.Stop();
+        _idleTimer.Start();
+    }
+
+    /// <summary>
+    /// 홈 단추를 눌렀을 때 — 설정이 켜져 있으면 확인 창을 띄우고, 꺼져 있으면 예전처럼 바로
+    /// 시작 화면으로 간다. 촬영·이름 입력·사진 선택 세 화면만 이 경로를 쓴다(쿠폰 넣기·쿠폰
+    /// 실패는 아직 쿠폰을 쓰기 전이라 확인 없이 바로 돌아간다).
+    /// </summary>
+    private void RequestGoHome()
+    {
+        if (!_settings.Screen.ConfirmBeforeGoHome)
+        {
+            CurrentState = KioskState.Waiting;
+            return;
+        }
+
+        HomeConfirmation = new HomeConfirmViewModel(
+            onContinue: () => HomeConfirmation = null,
+            onGoHome: () =>
+            {
+                HomeConfirmation = null;
+                CurrentState = KioskState.Waiting;
+            });
     }
 
     private void RecordIssueSummaryIfNeeded(KioskState fromState)
     {
         if (_session.IssueNumber is not { } issueNumber) return; // 쿠폰 인식 전에 중단된 경우 — 발급이 시작되지 않음
 
-        var result = fromState switch
-        {
-            KioskState.Complete => IssueResult.Completed,
-            KioskState.PrintError => IssueResult.PrintFailed,
-            _ => IssueResult.Aborted,
-        };
+        var result = _lastTransitionWasTimeout
+            ? IssueResult.TimedOut
+            : fromState switch
+            {
+                KioskState.Complete => IssueResult.Completed,
+                KioskState.PrintError => IssueResult.PrintFailed,
+                _ => IssueResult.Aborted,
+            };
 
         var issuedAt = _session.IssuedAt ?? DateTime.Now;
         var photoFolder = StoragePaths.ResolvePhotoDirectory(issuedAt, out _);
@@ -128,21 +231,24 @@ public partial class MainViewModel : ObservableObject
             onRetry: () => CurrentState = KioskState.CouponInsert),
         KioskState.CouponAccepted => new CouponAcceptedViewModel(
             onAutoAdvance: () => CurrentState = KioskState.PhotoCapture),
+        // 아래 세 화면의 홈 단추만 확인 창을 거친다(RequestGoHome) — 쿠폰을 이미 쓰고 사진도
+        // 찍은 뒤라 실수로 누르면 잃는 게 있기 때문. 쿠폰 넣기·쿠폰 실패 화면은 그대로 즉시 복귀.
         KioskState.PhotoCapture => new PhotoCaptureViewModel(
             _camera,
             _session,
             _settings.Camera.MirrorPreview,
             onNameInput: () => CurrentState = KioskState.NameInput,
-            onGoHome: () => CurrentState = KioskState.Waiting),
+            onGoHome: RequestGoHome),
         KioskState.NameInput => new NameInputViewModel(
             _session,
+            _settings.Screen.MaxNameLength,
             onComplete: () => CurrentState = KioskState.PhotoSelect,
-            onGoHome: () => CurrentState = KioskState.Waiting),
+            onGoHome: RequestGoHome),
         KioskState.PhotoSelect => new PhotoSelectViewModel(
             _session,
             onSelected: () => CurrentState = KioskState.Issuing,
             onGoBack: () => CurrentState = KioskState.NameInput,
-            onGoHome: () => CurrentState = KioskState.Waiting),
+            onGoHome: RequestGoHome),
         KioskState.Issuing => new IssuingViewModel(
             _printer,
             _session,

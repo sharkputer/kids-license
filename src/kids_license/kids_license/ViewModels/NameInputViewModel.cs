@@ -19,6 +19,7 @@ public partial class NameInputViewModel : ObservableObject
 
     private readonly HangulComposer _composer = new();
     private readonly IssueSession _session;
+    private readonly int _maxNameLength;
     private readonly Action _onComplete;
     private readonly Action _onGoHome;
 
@@ -35,9 +36,10 @@ public partial class NameInputViewModel : ObservableObject
 
     public ObservableCollection<KeyboardKey> Keys { get; } = new();
 
-    public NameInputViewModel(IssueSession session, Action onComplete, Action onGoHome)
+    public NameInputViewModel(IssueSession session, int maxNameLength, Action onComplete, Action onGoHome)
     {
         _session = session;
+        _maxNameLength = maxNameLength;
         _onComplete = onComplete;
         _onGoHome = onGoHome;
         // PhotoSelect에서 뒤로가기로 돌아온 경우 이전 입력을 이어받는다
@@ -130,8 +132,20 @@ public partial class NameInputViewModel : ObservableObject
 
             default:
                 if (key.Label.Length == 0) return;
+
+                // 글자 수 제한(설정 항목, 기본 12자)은 "일단 넣어 보고 넘치면 되돌리기"로 건다
+                // — 조합 중인 한글은 자모를 더해도 글자 수가 늘지 않으므로, 한도에 닿은 뒤에도
+                // "홍길ㄷ"을 "홍길동"으로 완성하는 것은 그대로 허용되고 새 글자만 막힌다.
+                var before = _composer.Snapshot();
                 if (IsEnglishKeyboard) _composer.AppendPlain(key.Label[0]);
                 else _composer.Append(key.Label[0]);
+
+                if (_composer.Text.Length > _maxNameLength)
+                {
+                    _composer.Restore(before);
+                    return;
+                }
+
                 // 한 글자 입력하면 시프트는 풀린다(물리 키보드와 같은 동작).
                 if (IsShiftActive) IsShiftActive = false;
                 break;

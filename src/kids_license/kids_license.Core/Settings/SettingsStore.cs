@@ -104,6 +104,34 @@ public static class SettingsStore
             settings.Screen.Mode = ScreenMode.Windowed;
         }
 
+        var beforeCouponError = SettingsValidator.ValidateIdleTimeoutSeconds(settings.Screen.IdleTimeoutBeforeCouponSeconds);
+        if (beforeCouponError != null)
+        {
+            warnings.Add($"쿠폰 넣기 전 화면 무입력 시간이 범위를 벗어남({settings.Screen.IdleTimeoutBeforeCouponSeconds}초, {beforeCouponError}) — 기본값 {new ScreenSettings().IdleTimeoutBeforeCouponSeconds}초로 대체");
+            settings.Screen.IdleTimeoutBeforeCouponSeconds = new ScreenSettings().IdleTimeoutBeforeCouponSeconds;
+        }
+
+        var afterCouponError = SettingsValidator.ValidateIdleTimeoutSeconds(settings.Screen.IdleTimeoutAfterCouponSeconds);
+        if (afterCouponError != null)
+        {
+            warnings.Add($"쿠폰 넣은 뒤 화면 무입력 시간이 범위를 벗어남({settings.Screen.IdleTimeoutAfterCouponSeconds}초, {afterCouponError}) — 기본값 {new ScreenSettings().IdleTimeoutAfterCouponSeconds}초로 대체");
+            settings.Screen.IdleTimeoutAfterCouponSeconds = new ScreenSettings().IdleTimeoutAfterCouponSeconds;
+        }
+
+        var nameLengthError = SettingsValidator.ValidateMaxNameLength(settings.Screen.MaxNameLength);
+        if (nameLengthError != null)
+        {
+            warnings.Add($"이름 최대 글자 수가 범위를 벗어남({settings.Screen.MaxNameLength}자, {nameLengthError}) — 기본값 {new ScreenSettings().MaxNameLength}자로 대체");
+            settings.Screen.MaxNameLength = new ScreenSettings().MaxNameLength;
+        }
+
+        var dateFormatError = SettingsValidator.ValidateIssuedDateFormat(settings.Screen.IssuedDateFormat);
+        if (dateFormatError != null)
+        {
+            warnings.Add($"발급일 표기 형식이 잘못됨({settings.Screen.IssuedDateFormat}, {dateFormatError}) — 기본값({ScreenSettings.DefaultIssuedDateFormat})으로 대체");
+            settings.Screen.IssuedDateFormat = ScreenSettings.DefaultIssuedDateFormat;
+        }
+
         if (string.IsNullOrWhiteSpace(settings.Log.BaseFolder))
         {
             warnings.Add($"로그 기본 폴더가 비어 있음 — 기본값({LogSettings.DefaultBaseFolder})으로 대체");
@@ -142,6 +170,13 @@ public static class SettingsStore
         {
             warnings.Add($"사진 저장 형식 값이 잘못됨({settings.PhotoStorage.Format}) — 기본값(Bmp)으로 대체");
             settings.PhotoStorage.Format = PhotoImageFormat.Bmp;
+        }
+
+        var jpegQualityError = SettingsValidator.ValidateJpegQuality(settings.PhotoStorage.JpegQuality);
+        if (jpegQualityError != null)
+        {
+            warnings.Add($"JPEG 품질이 범위를 벗어남({settings.PhotoStorage.JpegQuality}, {jpegQualityError}) — 기본값 {new PhotoStorageSettings().JpegQuality}로 대체");
+            settings.PhotoStorage.JpegQuality = new PhotoStorageSettings().JpegQuality;
         }
 
         var thresholdError = SettingsValidator.ValidateRetentionThresholdPercent(settings.Retention.ThresholdPercent);

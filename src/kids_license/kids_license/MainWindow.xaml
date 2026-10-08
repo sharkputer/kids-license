@@ -11,8 +11,12 @@
         xmlns:models="clr-namespace:kids_license.Models"
         mc:Ignorable="d"
         Title="어린이 운전면허발급기" Height="1080" Width="1920"
-        WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+        WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        PreviewMouseDown="Window_PreviewUserInput"
+        PreviewKeyDown="Window_PreviewUserInput"
+        PreviewTouchDown="Window_PreviewUserInput">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <!-- 상태(KioskState) -> 화면 ViewModel -> 이 화면(View) 매핑. 화면이 늘어나면
              DataTemplate만 추가하면 됨(MainWindow 자체는 안 건드림). -->
         <DataTemplate DataType="{x:Type vm:WaitingViewModel}">
@@ -57,6 +61,15 @@
          개별 요소를 %/Grid Star로 재계산하지 않아 Figma 수치를 오차 없이 그대로 쓸 수 있음
          — 화면마다 이 패턴(Viewbox + 1920x1080 고정 콘텐츠)을 그대로 재사용. -->
     <Viewbox Stretch="Uniform">
-        <ContentControl Content="{Binding CurrentPageViewModel}" Width="1920" Height="1080"/>
+        <Grid Width="1920" Height="1080">
+            <ContentControl Content="{Binding CurrentPageViewModel}"/>
+            <!-- 홈 단추 확인 창(FLOWLAB-137) — 별도 Window가 아니라 현재 화면 위에 겹쳐 그린다.
+                 촬영 화면에서는 이 창이 떠 있는 동안에도 뒤에서 카운트다운·셔터가 그대로 돌아간다
+                 (HomeConfirmViewModel 주석에 이유). -->
+            <views:HomeConfirmOverlay DataContext="{Binding HomeConfirmation}"
+                                      Visibility="{Binding DataContext.IsHomeConfirmationOpen,
+                                                   RelativeSource={RelativeSource AncestorType=Window},
+                                                   Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        </Grid>
     </Viewbox>
 </Window>

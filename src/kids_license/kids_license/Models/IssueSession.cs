@@ -1,3 +1,5 @@
+using kids_license.Core.Settings;
+
 namespace kids_license.Models;
 
 /// <summary>
@@ -32,14 +34,24 @@ public class IssueSession
     /// </summary>
     public DateTime? IssuedAt { get; private set; }
 
+    private readonly string _dateFormat;
+
     /// <summary>
-    /// 카드에 찍는 날짜 형식. **디자이너 확인 전 임시값**(공유 시트 12번) — 형식이 정해지면
-    /// 여기만 고치면 화면과 인쇄가 같이 따라온다.
+    /// 카드에 찍는 날짜 형식은 설정 항목이다(FLOWLAB-137, Screen.IssuedDateFormat) — 예전엔
+    /// 여기 상수였는데 디자이너 확인이 늦어지는 동안 현장에서 바꿔 볼 수 있어야 해서 뺐다.
+    /// 설정 화면 미리보기와 같은 값이 나오도록 포맷은 SettingsValidator.FormatIssuedDate
+    /// 한 곳만 통한다(문화권 차이로 미리보기와 실제가 달라지는 일을 막기 위함).
     /// </summary>
-    public const string DateFormat = "yyyy.MM.dd";
+    public IssueSession(string? dateFormat = null)
+    {
+        _dateFormat = string.IsNullOrWhiteSpace(dateFormat)
+            ? ScreenSettings.DefaultIssuedDateFormat
+            : dateFormat;
+    }
 
     /// <summary>발급일을 카드에 넣을 문자열로. 아직 발급이 시작되지 않았으면 빈 문자열.</summary>
-    public string IssuedDateText => IssuedAt?.ToString(DateFormat) ?? string.Empty;
+    public string IssuedDateText =>
+        IssuedAt is { } issuedAt ? SettingsValidator.FormatIssuedDate(issuedAt, _dateFormat) : string.Empty;
 
     /// <summary>
     /// 발급 시작(쿠폰 인식 성공) 시점에 호출. 대기 화면에 오래 머물다 자정을 넘겨도

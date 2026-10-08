@@ -5,6 +5,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using FlashCap;
+using kids_license.Core.Logging;
 
 namespace kids_license.Core.Services;
 
@@ -41,6 +42,7 @@ public class WebcamCameraService : ICameraService
     private const double TargetAspectRatio = 242.0 / 323.0;
 
     private readonly string? _preferredDeviceName;
+    private readonly string? _preferredResolution;
     private readonly bool _mirrorCapturedPhoto;
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
 
@@ -67,10 +69,16 @@ public class WebcamCameraService : ICameraService
     /// false). 미리보기 거울은 이 서비스가 아니라 View 쪽(FlowDirection)이 담당한다 —
     /// PhotoShootViewModel.MirrorPreview 주석 참고.
     /// </param>
-    public WebcamCameraService(string? preferredDeviceName = null, bool mirrorCapturedPhoto = false)
+    /// <param name="preferredResolution">
+    /// 설정 파일의 카메라 해상도("1920x1080" 꼴, FLOWLAB-137). null이면 그 장치가 지원하는
+    /// 가장 큰 해상도를 쓴다. 지금 꽂힌 카메라가 그 해상도를 지원하지 않으면 자동으로
+    /// 가장 큰 해상도로 대체하고 경고를 로그에 남긴다.
+    /// </param>
+    public WebcamCameraService(string? preferredDeviceName = null, bool mirrorCapturedPhoto = false, string? preferredResolution = null)
     {
         _preferredDeviceName = preferredDeviceName;
         _mirrorCapturedPhoto = mirrorCapturedPhoto;
+        _preferredResolution = preferredResolution;
     }
 
     public async Task OpenAsync()
@@ -98,14 +106,32 @@ public class WebcamCameraService : ICameraService
                 return;
             }
 
-            // 그 장치가 지원하는 해상도 중 가장 넓은 것을 고른다(core-b6 지시: 해상도에
-            // 연연하지 말고 장치가 지원하는 최선을 쓰라고 했음 — 지금 PC는 640x480뿐이지만
-            // 실제 설치될 고해상도 웹캠에서는 이 한 줄이 알아서 더 큰 해상도를 고른다).
-            var characteristics = descriptor.Characteristics
+            // 쓸 수 있는 해상도를 큰 것부터 정렬해 둔다. 설정에 해상도가 지정돼 있으면 그걸
+            // 고르고(FLOWLAB-137), 없거나 지금 장치가 지원하지 않으면 가장 큰 것으로 간다
+            // (core-b6 지시: 지정이 없으면 장치가 지원하는 최선을 쓴다).
+            var available = descriptor.Characteristics
                 .Where(c => c.PixelFormat != PixelFormats.Unknown)
                 .OrderByDescending(c => (long)c.Width * c.Height)
                 .ThenByDescending(c => c.FramesPerSecond)
-                .FirstOrDefault();
+                .ToList();
+
+            var characteristics = available.FirstOrDefault();
+
+            if (_preferredResolution != null)
+            {
+                var matched = available.FirstOrDefault(
+                    c => CameraDeviceCatalog.FormatResolution(c) == _preferredResolution);
+
+                if (matched != null)
+                {
+                    characteristics = matched;
+                }
+                else if (characteristics != null)
+                {
+                    KioskLog.Warn($"카메라 '{descriptor.Name}'이(가) 설정된 해상도({_preferredResolution})를 지원하지 않아 " +
+                                  $"{CameraDeviceCatalog.FormatResolution(characteristics)}로 대체합니다.");
+                }
+            }
 
             if (characteristics == null)
             {
