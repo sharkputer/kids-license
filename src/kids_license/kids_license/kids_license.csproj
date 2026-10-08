@@ -11,7 +11,7 @@
          zip/msi 파일명이 전부 따라온다(build-release.ps1이 이 값을 읽어감).
          주의: MSI는 버전을 비교할 때 앞 세 자리(major.minor.build)만 본다 — 네 번째 자리를
          올려도 "같은 버전"으로 취급돼 업그레이드가 안 걸리니 세 자리로 유지할 것. -->
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
