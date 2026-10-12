@@ -11,10 +11,12 @@
     </UserControl.Resources>
 
     <Grid>
-        <!-- 배경 GIF가 카운트다운 5→4→3→2→1을 오른쪽 초록 원 안에 직접 그린다.
-             코드로 숫자를 또 그리면 숫자가 두 개 보이므로(2026-10-01 캡처 대조에서 발견)
-             여기선 아무것도 겹치지 않는다. 촬영 타이밍만 PhotoShootViewModel이 맞춘다. -->
-        <Image gif:AnimationBehavior.SourceUri="pack://siteoforigin:,,,/Assets/m05_photo.gif" Stretch="Uniform"/>
+        <!-- 배경 GIF가 카운트다운 숫자를 오른쪽 초록 원 안에 직접 그린다. 코드로 숫자를 또
+             그리면 숫자가 두 개 보이므로(2026-10-01 캡처 대조에서 발견) 여기선 아무것도
+             겹치지 않는다. 촬영 타이밍만 PhotoShootViewModel이 맞춘다.
+             그림 파일은 설정(촬영 카운트다운 3부터/5부터)에 따라 바뀌므로 여기 박지 않고
+             ViewModel에서 받는다(FLOWLAB-192, PhotoCountdownProfile). -->
+        <Image gif:AnimationBehavior.SourceUri="{Binding CountdownGifUri}" Stretch="Uniform"/>
 
         <!-- 카메라 프리뷰 자리(08_Figma원본분석.md §6-6: x=649,y=113,641x855, 3:4 비율).
              회색 상자+문구는 그대로 바닥에 깔아두고 그 위에 실시간 영상을 올린다 — 카메라가

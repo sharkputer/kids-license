@@ -72,7 +72,8 @@
             </TabItem>
 
             <TabItem Header="화면">
-                <StackPanel Margin="16" MaxWidth="400" HorizontalAlignment="Left">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="16">
+                <StackPanel MaxWidth="400" HorizontalAlignment="Left">
                     <TextBlock Text="완료 화면 머무는 시간(초)" FontWeight="Bold" Margin="0,0,0,6"/>
                     <TextBox Text="{Binding CompleteScreenSecondsText, UpdateSourceTrigger=PropertyChanged}"
                              Width="80" Height="26" HorizontalAlignment="Left"/>
@@ -90,7 +91,7 @@
                         <TextBlock Text="{Binding IdleTimeoutAfterCouponError}" Foreground="Red" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0" FontSize="11"
-                               Text="10~600초. 손님이 아무것도 누르지 않으면 경고 없이 시작 화면으로 돌아갑니다(촬영·발급 중처럼 저절로 넘어가는 화면과 인쇄 실패 화면은 해당 없음)."/>
+                               Text="10~600초. 손님이 아무것도 누르지 않으면 경고 없이 시작 화면으로 돌아갑니다(촬영·발급 중처럼 저절로 넘어가는 화면과 인쇄 실패 화면은 해당 없음). 사진 선택 화면은 아래 제한 시간을 켜 두면 그쪽이 적용되므로, 이 값은 사실상 이름 입력 화면에만 적용됩니다."/>
 
                     <TextBlock Text="홈 단추" FontWeight="Bold" Margin="0,24,0,6"/>
                     <CheckBox Content="홈 단추를 누르면 확인 창 띄우기" IsChecked="{Binding ConfirmBeforeGoHome}"/>
@@ -111,15 +112,45 @@
                     <TextBlock Text="{Binding IssuedDateFormatError}" Foreground="Red" FontSize="11"/>
                     <TextBlock Text="{Binding IssuedDatePreview}" Foreground="Gray" FontSize="11" Margin="0,2,0,0"/>
 
+                    <TextBlock Text="촬영 카운트다운" FontWeight="Bold" Margin="0,24,0,6"/>
+                    <RadioButton GroupName="PhotoCountdown" Content="3부터 세기 — 한 장에 4.5초"
+                                 IsChecked="{Binding PhotoCountdownFrom3}" Margin="0,0,0,6"/>
+                    <RadioButton GroupName="PhotoCountdown" Content="5부터 세기 — 한 장에 7.2초"
+                                 IsChecked="{Binding PhotoCountdownFrom5}"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0" FontSize="11"
+                               Text="숫자는 배경 그림 안에 그려져 있어서 그림이 있는 3과 5 중에서만 고를 수 있습니다. 사진 3장을 찍는 데 3부터면 약 13.5초, 5부터면 약 21.7초 걸립니다."/>
+
+                    <TextBlock Text="사진 선택 제한 시간" FontWeight="Bold" Margin="0,24,0,6"/>
+                    <CheckBox Content="사진 선택 화면에 제한 시간 두기" IsChecked="{Binding PhotoSelectTimeoutEnabled}"/>
+                    <StackPanel Orientation="Horizontal" Margin="20,8,0,0"
+                                IsEnabled="{Binding PhotoSelectTimeoutEnabled}">
+                        <TextBlock Text="제한 시간(초)" VerticalAlignment="Center" Width="100"/>
+                        <TextBox Text="{Binding PhotoSelectTimeoutText, UpdateSourceTrigger=PropertyChanged}" Width="60" Height="26"/>
+                        <TextBlock Text="{Binding PhotoSelectTimeoutError}" Foreground="Red" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Margin="20,8,0,0" IsEnabled="{Binding PhotoSelectTimeoutEnabled}">
+                        <TextBlock Text="시간이 다 되면" Margin="0,0,0,4"/>
+                        <RadioButton GroupName="PhotoSelectTimeout" Content="고른 사진(안 골랐으면 첫 번째)으로 자동 진행"
+                                     IsChecked="{Binding PhotoSelectTimeoutAutoAdvance}" Margin="0,0,0,6"/>
+                        <RadioButton GroupName="PhotoSelectTimeout" Content="시작 화면으로 돌아가기"
+                                     IsChecked="{Binding PhotoSelectTimeoutGoHome}"/>
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0" FontSize="11"
+                               Text="5~120초. 사진 선택 화면에 들어온 순간부터 세고, 사진을 눌러도 다시 세지 않습니다(대기 줄을 줄이려는 기능이라 누를 때마다 늘어나면 뜻이 없습니다). 제한 시간을 켜 두면 그 화면에서는 위의 무입력 시간 대신 이 값이 적용됩니다."/>
+
                     <TextBlock Text="화면 모드" FontWeight="Bold" Margin="0,24,0,6"/>
-                    <RadioButton Content="창(개발용) — 1920x1080 창을 화면 가운데에 띄움"
+                    <!-- GroupName을 꼭 준다 — WPF는 같은 부모 안의 RadioButton을 한 묶음으로
+                         보기 때문에, 이 StackPanel에 다른 라디오(촬영 카운트다운 등)가 생기면
+                         이름 없이는 전부 한 묶음이 되어 서로 꺼 버린다(FLOWLAB-192). -->
+                    <RadioButton GroupName="ScreenMode" Content="창(개발용) — 1920x1080 창을 화면 가운데에 띄움"
                                  IsChecked="{Binding IsWindowedMode}" Margin="0,0,0,6"/>
-                    <RadioButton Content="전체화면(설치용) — 테두리 없음·항상 위·마우스 커서 숨김"
+                    <RadioButton GroupName="ScreenMode" Content="전체화면(설치용) — 테두리 없음·항상 위·마우스 커서 숨김"
                                  IsChecked="{Binding IsFullscreenMode}"/>
 
                     <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,16,0,0" FontSize="11"
                                Text="여기 바꾼 값은 어린이 운전면허발급기를 다시 켤 때부터 적용됩니다(실행 중인 화면에는 바로 반영되지 않음)."/>
                 </StackPanel>
+                </ScrollViewer>
             </TabItem>
 
             <TabItem Header="데이터 보관">

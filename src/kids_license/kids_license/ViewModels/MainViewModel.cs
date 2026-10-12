@@ -145,6 +145,12 @@ public partial class MainViewModel : ObservableObject
             _ => 0,
         };
 
+        // 사진 선택 화면에 제한 시간을 켜 두면(기본) 그쪽이 늘 더 짧아서 무입력 타이머는
+        // 터질 일이 없다. 그래도 걸어 두면 "입력이 있었는데도 돌아가는" 경로가 둘이 되므로
+        // 아예 끈다 — 그 화면의 시간 관리는 PhotoSelectCountdownViewModel 한 곳에서만
+        // 한다(FLOWLAB-192).
+        if (state == KioskState.PhotoSelect && _settings.Screen.PhotoSelectTimeoutEnabled) seconds = 0;
+
         if (seconds <= 0) return;
 
         _idleTimer.Interval = TimeSpan.FromSeconds(seconds);
@@ -237,6 +243,7 @@ public partial class MainViewModel : ObservableObject
             _camera,
             _session,
             _settings.Camera.MirrorPreview,
+            PhotoCountdownProfile.For(_settings.Screen),
             onNameInput: () => CurrentState = KioskState.NameInput,
             onGoHome: RequestGoHome),
         KioskState.NameInput => new NameInputViewModel(
@@ -246,9 +253,17 @@ public partial class MainViewModel : ObservableObject
             onGoHome: RequestGoHome),
         KioskState.PhotoSelect => new PhotoSelectViewModel(
             _session,
+            _settings.Screen,
             onSelected: () => CurrentState = KioskState.Issuing,
             onGoBack: () => CurrentState = KioskState.NameInput,
-            onGoHome: RequestGoHome),
+            onGoHome: RequestGoHome,
+            // 제한 시간이 다 됐는데 설정이 "시작 화면으로 돌아가기"인 경우 — 무입력 시간이
+            // 다 된 것과 똑같이 다룬다(발급 기록에도 "시간 초과"로 남는다, FLOWLAB-192).
+            onTimedOut: () =>
+            {
+                _lastTransitionWasTimeout = true;
+                CurrentState = KioskState.Waiting;
+            }),
         KioskState.Issuing => new IssuingViewModel(
             _printer,
             _session,

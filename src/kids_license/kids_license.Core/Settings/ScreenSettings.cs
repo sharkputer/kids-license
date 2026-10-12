@@ -13,6 +13,15 @@ public class ScreenSettings
 
     public const string DefaultIssuedDateFormat = "yyyy.MM.dd";
 
+    public const int MinPhotoSelectTimeoutSeconds = 5;
+    public const int MaxPhotoSelectTimeoutSeconds = 120;
+
+    /// <summary>
+    /// 촬영 카운트다운을 몇부터 셀 수 있는지. 숫자는 배경 GIF 안에 그려져 있어서 아무 숫자나
+    /// 되는 게 아니라 "그 숫자부터 세는 그림이 있는 것"만 고를 수 있다(FLOWLAB-192).
+    /// </summary>
+    public static readonly int[] AllowedPhotoCountdownStarts = { 3, 5 };
+
     /// <summary>완료 화면(m09_end)에 머무는 시간(초). 범위 1~30 — CompleteViewModel 참고.</summary>
     public int CompleteScreenSeconds { get; set; } = 3;
 
@@ -47,4 +56,27 @@ public class ScreenSettings
     /// yyyy년 M월 d일 / dd MMM yyyy. IssueSession이 이 값으로 발급일 문자열을 만든다.
     /// </summary>
     public string IssuedDateFormat { get; set; } = DefaultIssuedDateFormat;
+
+    /// <summary>
+    /// 촬영 카운트다운을 몇부터 세는지(3 또는 5). 운영 쪽에서 "5초는 너무 길다"고 해서
+    /// 3부터 세는 것을 기본으로 바꿨다(FLOWLAB-192). 숫자는 배경 GIF가 그리기 때문에 값에
+    /// 따라 그림 파일과 셔터 타이밍이 함께 바뀐다(kids_license의 PhotoCountdownProfile).
+    /// </summary>
+    public int PhotoCountdownStart { get; set; } = 3;
+
+    /// <summary>
+    /// 사진 선택 화면에 제한 시간을 둘지. 끄면 그 화면도 다른 화면처럼
+    /// <see cref="IdleTimeoutAfterCouponSeconds"/>(무입력 시간)만 적용된다(FLOWLAB-192).
+    /// </summary>
+    public bool PhotoSelectTimeoutEnabled { get; set; } = true;
+
+    /// <summary>
+    /// 사진 선택 화면에 머물 수 있는 시간(초). 범위 5~120. 화면에 들어온 순간부터 세고
+    /// 사진을 눌러도 다시 세지 않는다 — 대기 줄을 줄이려고 넣은 제한이라 누를 때마다
+    /// 늘어나면 뜻이 없다.
+    /// </summary>
+    public int PhotoSelectTimeoutSeconds { get; set; } = 20;
+
+    /// <summary>사진 선택 제한 시간이 다 됐을 때 할 일.</summary>
+    public PhotoSelectTimeoutAction PhotoSelectTimeoutAction { get; set; } = PhotoSelectTimeoutAction.AutoAdvance;
 }

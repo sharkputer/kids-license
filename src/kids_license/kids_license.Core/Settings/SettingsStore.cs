@@ -125,6 +125,26 @@ public static class SettingsStore
             settings.Screen.MaxNameLength = new ScreenSettings().MaxNameLength;
         }
 
+        var countdownError = SettingsValidator.ValidatePhotoCountdownStart(settings.Screen.PhotoCountdownStart);
+        if (countdownError != null)
+        {
+            warnings.Add($"촬영 카운트다운 시작 숫자가 잘못됨({settings.Screen.PhotoCountdownStart}, {countdownError}) — 기본값 {new ScreenSettings().PhotoCountdownStart}로 대체");
+            settings.Screen.PhotoCountdownStart = new ScreenSettings().PhotoCountdownStart;
+        }
+
+        var photoSelectTimeoutError = SettingsValidator.ValidatePhotoSelectTimeoutSeconds(settings.Screen.PhotoSelectTimeoutSeconds);
+        if (photoSelectTimeoutError != null)
+        {
+            warnings.Add($"사진 선택 제한 시간이 범위를 벗어남({settings.Screen.PhotoSelectTimeoutSeconds}초, {photoSelectTimeoutError}) — 기본값 {new ScreenSettings().PhotoSelectTimeoutSeconds}초로 대체");
+            settings.Screen.PhotoSelectTimeoutSeconds = new ScreenSettings().PhotoSelectTimeoutSeconds;
+        }
+
+        if (!Enum.IsDefined(settings.Screen.PhotoSelectTimeoutAction))
+        {
+            warnings.Add($"사진 선택 제한 시간이 다 됐을 때 할 일 값이 잘못됨({settings.Screen.PhotoSelectTimeoutAction}) — 기본값(AutoAdvance)으로 대체");
+            settings.Screen.PhotoSelectTimeoutAction = PhotoSelectTimeoutAction.AutoAdvance;
+        }
+
         var dateFormatError = SettingsValidator.ValidateIssuedDateFormat(settings.Screen.IssuedDateFormat);
         if (dateFormatError != null)
         {

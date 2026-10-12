@@ -6,10 +6,12 @@
              xmlns:gif="https://github.com/XamlAnimatedGif/XamlAnimatedGif"
              xmlns:models="clr-namespace:kids_license.Models"
              xmlns:conv="clr-namespace:kids_license.Converters"
+             xmlns:views="clr-namespace:kids_license.Views"
              mc:Ignorable="d"
              Width="1920" Height="1080">
     <UserControl.Resources>
         <conv:ByteArrayToImageConverter x:Key="BytesToImage"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
         <FontFamily x:Key="UiFont">pack://siteoforigin:,,,/Assets/Fonts/#Noto Sans KR</FontFamily>
         <FontFamily x:Key="CardFont">pack://siteoforigin:,,,/Assets/Fonts/#Pretendard</FontFamily>
         <!-- 카드 안 항목 값(발급기관·발급일 등)에 쓰는 굵기. 굵기 합성이 아니라 실제 SemiBold 파일 -->
@@ -78,6 +80,22 @@
         <TextBlock Text="{Binding IssuedDateText}"
                    FontFamily="{StaticResource CardValueFont}" FontSize="22" Foreground="#000000"
                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1486,622,0,0"/>
+
+        <!-- 남은 시간 표시(FLOWLAB-192) — 사진 3장 아래, 뒤로가기 위의 빈 띠.
+             모양을 갈아 끼울 때는 PhotoSelectCountdownView만 고치면 된다.
+             Visibility를 따로 묶은 이유: ContentControl은 Content가 null이어도 지정된
+             ContentTemplate을 그대로 그린다. 그래서 제한 시간을 끄면(Countdown이 null)
+             숫자 없는 빈 배지와 문구만 남는 걸 실기에서 확인했다. -->
+        <ContentControl Content="{Binding Countdown}"
+                        Visibility="{Binding HasTimeLimit, Converter={StaticResource BoolToVisibility}}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="121,752,0,0"
+                        Height="66">
+            <ContentControl.ContentTemplate>
+                <DataTemplate>
+                    <views:PhotoSelectCountdownView/>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
 
         <!-- 뒤로가기 [121,823,404,147] — 이 화면엔 Figma에 뒤로가기가 있다 -->
         <Button Command="{Binding GoBackCommand}"

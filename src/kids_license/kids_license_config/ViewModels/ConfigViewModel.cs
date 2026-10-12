@@ -117,6 +117,28 @@ public partial class ConfigViewModel : ObservableObject
     [ObservableProperty]
     private string issuedDatePreview = string.Empty;
 
+    /// <summary>촬영 카운트다운(FLOWLAB-192). 숫자가 배경 그림에 그려져 있어 3 또는 5뿐이다.</summary>
+    [ObservableProperty]
+    private bool photoCountdownFrom3 = true;
+
+    [ObservableProperty]
+    private bool photoCountdownFrom5;
+
+    [ObservableProperty]
+    private bool photoSelectTimeoutEnabled = new ScreenSettings().PhotoSelectTimeoutEnabled;
+
+    [ObservableProperty]
+    private string photoSelectTimeoutText = new ScreenSettings().PhotoSelectTimeoutSeconds.ToString();
+
+    [ObservableProperty]
+    private string? photoSelectTimeoutError;
+
+    [ObservableProperty]
+    private bool photoSelectTimeoutAutoAdvance = true;
+
+    [ObservableProperty]
+    private bool photoSelectTimeoutGoHome;
+
     [ObservableProperty]
     private string jpegQualityText = new PhotoStorageSettings().JpegQuality.ToString();
 
@@ -136,6 +158,7 @@ public partial class ConfigViewModel : ObservableObject
     private int _idleTimeoutBeforeCoupon = new ScreenSettings().IdleTimeoutBeforeCouponSeconds;
     private int _idleTimeoutAfterCoupon = new ScreenSettings().IdleTimeoutAfterCouponSeconds;
     private int _maxNameLength = new ScreenSettings().MaxNameLength;
+    private int _photoSelectTimeout = new ScreenSettings().PhotoSelectTimeoutSeconds;
     private int _jpegQuality = new PhotoStorageSettings().JpegQuality;
 
     // -------------------------------------------------------------- 데이터 보관 탭(FLOWLAB-179)
@@ -258,6 +281,13 @@ public partial class ConfigViewModel : ObservableObject
             MaxNameLengthText = settings.Screen.MaxNameLength.ToString();
             _maxNameLength = settings.Screen.MaxNameLength;
             IssuedDateFormatText = settings.Screen.IssuedDateFormat;
+            PhotoCountdownFrom3 = settings.Screen.PhotoCountdownStart != 5;
+            PhotoCountdownFrom5 = settings.Screen.PhotoCountdownStart == 5;
+            PhotoSelectTimeoutEnabled = settings.Screen.PhotoSelectTimeoutEnabled;
+            PhotoSelectTimeoutText = settings.Screen.PhotoSelectTimeoutSeconds.ToString();
+            _photoSelectTimeout = settings.Screen.PhotoSelectTimeoutSeconds;
+            PhotoSelectTimeoutAutoAdvance = settings.Screen.PhotoSelectTimeoutAction == PhotoSelectTimeoutAction.AutoAdvance;
+            PhotoSelectTimeoutGoHome = settings.Screen.PhotoSelectTimeoutAction == PhotoSelectTimeoutAction.GoHome;
             JpegQualityText = settings.PhotoStorage.JpegQuality.ToString();
             _jpegQuality = settings.PhotoStorage.JpegQuality;
             IsWindowedMode = settings.Screen.Mode == ScreenMode.Windowed;
@@ -326,6 +356,14 @@ public partial class ConfigViewModel : ObservableObject
             MaxNameLengthError = null;
             IssuedDateFormatText = defaults.Screen.IssuedDateFormat;
             IssuedDateFormatError = null;
+            PhotoCountdownFrom3 = defaults.Screen.PhotoCountdownStart != 5;
+            PhotoCountdownFrom5 = defaults.Screen.PhotoCountdownStart == 5;
+            PhotoSelectTimeoutEnabled = defaults.Screen.PhotoSelectTimeoutEnabled;
+            PhotoSelectTimeoutText = defaults.Screen.PhotoSelectTimeoutSeconds.ToString();
+            _photoSelectTimeout = defaults.Screen.PhotoSelectTimeoutSeconds;
+            PhotoSelectTimeoutError = null;
+            PhotoSelectTimeoutAutoAdvance = defaults.Screen.PhotoSelectTimeoutAction == PhotoSelectTimeoutAction.AutoAdvance;
+            PhotoSelectTimeoutGoHome = defaults.Screen.PhotoSelectTimeoutAction == PhotoSelectTimeoutAction.GoHome;
             JpegQualityText = defaults.PhotoStorage.JpegQuality.ToString();
             _jpegQuality = defaults.PhotoStorage.JpegQuality;
             JpegQualityError = null;
@@ -374,6 +412,7 @@ public partial class ConfigViewModel : ObservableObject
         IdleTimeoutAfterCouponError == null &&
         MaxNameLengthError == null &&
         IssuedDateFormatError == null &&
+        PhotoSelectTimeoutError == null &&
         JpegQualityError == null &&
         LogDateFolderFormatError == null &&
         PhotoDateFolderFormatError == null &&
@@ -442,6 +481,12 @@ public partial class ConfigViewModel : ObservableObject
             ConfirmBeforeGoHome = ConfirmBeforeGoHome,
             MaxNameLength = _maxNameLength,
             IssuedDateFormat = IssuedDateFormatText,
+            PhotoCountdownStart = PhotoCountdownFrom5 ? 5 : 3,
+            PhotoSelectTimeoutEnabled = PhotoSelectTimeoutEnabled,
+            PhotoSelectTimeoutSeconds = _photoSelectTimeout,
+            PhotoSelectTimeoutAction = PhotoSelectTimeoutGoHome
+                ? PhotoSelectTimeoutAction.GoHome
+                : PhotoSelectTimeoutAction.AutoAdvance,
             Mode = IsFullscreenMode ? ScreenMode.Fullscreen : ScreenMode.Windowed,
         },
         Log = new LogSettings
@@ -511,6 +556,10 @@ public partial class ConfigViewModel : ObservableObject
         Diff("화면.홈 단추 확인 창", oldS.Screen.ConfirmBeforeGoHome.ToString(), newS.Screen.ConfirmBeforeGoHome.ToString());
         Diff("화면.이름 최대 글자 수", oldS.Screen.MaxNameLength.ToString(), newS.Screen.MaxNameLength.ToString());
         Diff("화면.발급일 표기 형식", oldS.Screen.IssuedDateFormat, newS.Screen.IssuedDateFormat);
+        Diff("화면.촬영 카운트다운 시작 숫자", oldS.Screen.PhotoCountdownStart.ToString(), newS.Screen.PhotoCountdownStart.ToString());
+        Diff("화면.사진 선택 제한 시간 사용", oldS.Screen.PhotoSelectTimeoutEnabled.ToString(), newS.Screen.PhotoSelectTimeoutEnabled.ToString());
+        Diff("화면.사진 선택 제한 시간(초)", oldS.Screen.PhotoSelectTimeoutSeconds.ToString(), newS.Screen.PhotoSelectTimeoutSeconds.ToString());
+        Diff("화면.사진 선택 제한 시간이 다 되면", oldS.Screen.PhotoSelectTimeoutAction.ToString(), newS.Screen.PhotoSelectTimeoutAction.ToString());
         Diff("로그.기본 폴더", oldS.Log.BaseFolder, newS.Log.BaseFolder);
         Diff("로그.날짜 폴더 형식", oldS.Log.DateFolderFormat, newS.Log.DateFolderFormat);
         Diff("사진.기본 폴더", oldS.PhotoStorage.BaseFolder, newS.PhotoStorage.BaseFolder);
@@ -625,6 +674,58 @@ public partial class ConfigViewModel : ObservableObject
         }
 
         NotifySaveCommands();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    // 라디오 두 개를 bool 둘로 받는다(기존 화면 모드와 같은 방식) — 한쪽이 켜지면 다른 쪽을 끈다.
+    partial void OnPhotoCountdownFrom3Changed(bool value)
+    {
+        if (value) PhotoCountdownFrom5 = false;
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnPhotoCountdownFrom5Changed(bool value)
+    {
+        if (value) PhotoCountdownFrom3 = false;
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnPhotoSelectTimeoutEnabledChanged(bool value)
+    {
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnPhotoSelectTimeoutTextChanged(string value)
+    {
+        if (int.TryParse(value, out var seconds))
+        {
+            PhotoSelectTimeoutError = SettingsValidator.ValidatePhotoSelectTimeoutSeconds(seconds);
+            if (PhotoSelectTimeoutError == null) _photoSelectTimeout = seconds;
+        }
+        else
+        {
+            PhotoSelectTimeoutError = "숫자를 입력하세요";
+        }
+
+        NotifySaveCommands();
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnPhotoSelectTimeoutAutoAdvanceChanged(bool value)
+    {
+        if (value) PhotoSelectTimeoutGoHome = false;
+        if (_isLoading) return;
+        IsDirty = true;
+    }
+
+    partial void OnPhotoSelectTimeoutGoHomeChanged(bool value)
+    {
+        if (value) PhotoSelectTimeoutAutoAdvance = false;
         if (_isLoading) return;
         IsDirty = true;
     }

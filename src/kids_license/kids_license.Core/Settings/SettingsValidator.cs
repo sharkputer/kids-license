@@ -59,6 +59,28 @@ public static class SettingsValidator
     public static string FormatIssuedDate(DateTime date, string format) =>
         date.ToString(format, CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// 사진 선택 화면 제한 시간(초). 범위 5~120 — 5초보다 짧으면 손님이 사진을 볼 틈이
+    /// 없고, 2분을 넘기면 "대기 줄을 줄인다"는 목적에서 벗어난다(FLOWLAB-192).
+    /// </summary>
+    public static string? ValidatePhotoSelectTimeoutSeconds(int seconds)
+    {
+        if (seconds < ScreenSettings.MinPhotoSelectTimeoutSeconds || seconds > ScreenSettings.MaxPhotoSelectTimeoutSeconds)
+            return $"{ScreenSettings.MinPhotoSelectTimeoutSeconds}~{ScreenSettings.MaxPhotoSelectTimeoutSeconds} 사이여야 합니다";
+        return null;
+    }
+
+    /// <summary>
+    /// 촬영 카운트다운 시작 숫자. 아무 숫자나 되는 게 아니라 그 숫자부터 세는 배경 GIF가
+    /// 있는 것만 고를 수 있다(FLOWLAB-192).
+    /// </summary>
+    public static string? ValidatePhotoCountdownStart(int start)
+    {
+        if (Array.IndexOf(ScreenSettings.AllowedPhotoCountdownStarts, start) < 0)
+            return $"{string.Join(" 또는 ", ScreenSettings.AllowedPhotoCountdownStarts)} 중에서 고를 수 있습니다";
+        return null;
+    }
+
     public static string? ValidateJpegQuality(int quality)
     {
         if (quality < PhotoStorageSettings.MinJpegQuality || quality > PhotoStorageSettings.MaxJpegQuality)
